@@ -1,3 +1,7 @@
+## 0.12.2
+
+* Fix a crash and uncaught errors when a WebView is disposed while pending method calls are being applied.
+
 ## 0.12.1
 
 * Increase the minimum Tizen version to 6.0.

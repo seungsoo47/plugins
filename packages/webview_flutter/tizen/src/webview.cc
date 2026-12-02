@@ -155,6 +155,8 @@ void WebView::Dispose() {
   }
   *is_alive_ = false;
 
+  webview_channel_->SetMethodCallHandler(nullptr);
+
   webviews_.erase(std::remove(webviews_.begin(), webviews_.end(), this),
                   webviews_.end());
 
