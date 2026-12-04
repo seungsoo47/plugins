@@ -571,6 +571,24 @@ void WebView::OnFrameRendered(void* tbm_surface) {
   candidate_surface_ = working_surface_;
   working_surface_ = nullptr;
   texture_registrar_->MarkTextureFrameAvailable(GetTextureId());
+
+  // NOTE: The engine has no scroll change event, but every scroll renders a
+  // frame.
+  int32_t x = 0, y = 0;
+  backend_->GetScrollPosition(&x, &y);
+  if ((x != scroll_x_ || y != scroll_y_) && webview_controller_channel_) {
+    scroll_x_ = x;
+    scroll_y_ = y;
+    flutter::EncodableMap args = {
+        {flutter::EncodableValue("x"),
+         flutter::EncodableValue(static_cast<double>(x))},
+        {flutter::EncodableValue("y"),
+         flutter::EncodableValue(static_cast<double>(y))},
+    };
+    webview_controller_channel_->InvokeMethod(
+        "onScrollPositionChange",
+        std::make_unique<flutter::EncodableValue>(args));
+  }
 }
 
 void WebView::OnLoadStarted(const std::string& url) {

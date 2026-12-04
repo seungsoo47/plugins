@@ -39,6 +39,8 @@ class TizenWebViewController extends PlatformWebViewController {
 
   void Function(JavaScriptConsoleMessage consoleMessage)? _onConsoleLogCallback;
 
+  void Function(ScrollPositionChange scrollPositionChange)? _onScrollPositionChange;
+
   Future<void> Function(JavaScriptAlertDialogRequest request)? _onJavaScriptAlert;
   Future<bool> Function(JavaScriptConfirmDialogRequest request)? _onJavaScriptConfirm;
   Future<String> Function(JavaScriptTextInputDialogRequest request)? _onJavaScriptPrompt;
@@ -76,6 +78,11 @@ class TizenWebViewController extends PlatformWebViewController {
               JavaScriptConsoleMessage(level: level, message: arguments['message']! as String),
             );
           }
+          return null;
+        case 'onScrollPositionChange':
+          _onScrollPositionChange?.call(
+            ScrollPositionChange(arguments['x']! as double, arguments['y']! as double),
+          );
           return null;
         case 'onJavaScriptAlert':
           final Future<void> Function(JavaScriptAlertDialogRequest)? callback = _onJavaScriptAlert;
@@ -260,10 +267,7 @@ class TizenWebViewController extends PlatformWebViewController {
   Future<void> setOnScrollPositionChange(
     void Function(ScrollPositionChange scrollPositionChange)? onScrollPositionChange,
   ) async {
-    throw UnimplementedError(
-      'This version of `TizenWebViewController` currently has no '
-      'implementation of `setOnScrollPositionChange`.',
-    );
+    _onScrollPositionChange = onScrollPositionChange;
   }
 
   @override

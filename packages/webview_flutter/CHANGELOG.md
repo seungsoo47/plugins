@@ -1,3 +1,7 @@
+## 0.13.0
+
+* Add support for `setOnScrollPositionChange`.
+
 ## 0.12.1
 
 * Increase the minimum Tizen version to 6.0.

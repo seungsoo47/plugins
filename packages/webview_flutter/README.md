@@ -23,7 +23,7 @@ This package is not an _endorsed_ implementation of `webview_flutter`. Therefore
 ```yaml
 dependencies:
   webview_flutter: ^4.14.1
-  webview_flutter_tizen: ^0.12.1
+  webview_flutter_tizen: ^0.13.0
 ```
 
 ## Example
@@ -81,6 +81,7 @@ The WV backends are experimental. `WebViewController.tizenEnginePolicy` calls `w
 
 ## Note
 
+- On the EWK backend (Tizen 10.0 and earlier), `getScrollPosition` and `setOnScrollPositionChange` only report positions set by `scrollTo` and `scrollBy`.
 - To play Youtube, make app's background color to transparent.
 
 ```diff

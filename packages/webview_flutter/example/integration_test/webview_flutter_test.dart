@@ -235,10 +235,14 @@ Future<void> main() async {
 
       final pageLoaded = Completer<void>();
       final controller = WebViewController();
+      ScrollPositionChange? recordedPosition;
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
       await controller.setNavigationDelegate(
         NavigationDelegate(onPageFinished: (_) => pageLoaded.complete()),
       );
+      await controller.setOnScrollPositionChange((ScrollPositionChange contentOffsetChange) {
+        recordedPosition = contentOffsetChange;
+      });
       await controller.loadRequest(
         Uri.parse('data:text/html;charset=utf-8;base64,$scrollTestPageBase64'),
       );
@@ -259,6 +263,8 @@ Future<void> main() async {
       // time to settle.
       expect(scrollPos.dx, isNot(X_SCROLL));
       expect(scrollPos.dy, isNot(Y_SCROLL));
+      expect(recordedPosition?.x, isNot(X_SCROLL));
+      expect(recordedPosition?.y, isNot(Y_SCROLL));
 
       // The scroll position settles asynchronously, so poll until it reaches
       // the expected value (with a timeout) instead of reading it once. This
@@ -272,16 +278,32 @@ Future<void> main() async {
         return pos;
       }
 
+      Future<void> pollRecordedPosition(int expectedX, int expectedY) async {
+        for (
+          var i = 0;
+          i < 20 && (recordedPosition?.x != expectedX || recordedPosition?.y != expectedY);
+          i++
+        ) {
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+      }
+
       await controller.scrollTo(X_SCROLL, Y_SCROLL);
       scrollPos = await pollScrollPosition(X_SCROLL, Y_SCROLL);
       expect(scrollPos.dx, X_SCROLL);
       expect(scrollPos.dy, Y_SCROLL);
+      await pollRecordedPosition(X_SCROLL, Y_SCROLL);
+      expect(recordedPosition?.x, X_SCROLL);
+      expect(recordedPosition?.y, Y_SCROLL);
 
       // Check scrollBy() (on top of scrollTo())
       await controller.scrollBy(X_SCROLL, Y_SCROLL);
       scrollPos = await pollScrollPosition(X_SCROLL * 2, Y_SCROLL * 2);
       expect(scrollPos.dx, X_SCROLL * 2);
       expect(scrollPos.dy, Y_SCROLL * 2);
+      await pollRecordedPosition(X_SCROLL * 2, Y_SCROLL * 2);
+      expect(recordedPosition?.x, X_SCROLL * 2);
+      expect(recordedPosition?.y, Y_SCROLL * 2);
     });
   });
 

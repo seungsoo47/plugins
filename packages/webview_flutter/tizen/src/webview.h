@@ -108,6 +108,8 @@ class WebView : public PlatformView, public WebViewBackend::Delegate {
   bool engine_policy_ = false;
   double width_ = 0.0;
   double height_ = 0.0;
+  int32_t scroll_x_ = 0;
+  int32_t scroll_y_ = 0;
   void* window_ = nullptr;
   BufferUnit* working_surface_ = nullptr;
   BufferUnit* candidate_surface_ = nullptr;
