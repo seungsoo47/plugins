@@ -1,3 +1,7 @@
+## 0.2.1
+
+* Create the missing parent directory when opening a database.
+
 ## 0.2.0
 
 * Follow the analysis options of the frontend plugin.

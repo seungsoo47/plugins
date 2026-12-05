@@ -715,6 +715,13 @@ class SqflitePlugin : public flutter::Plugin {
         }
       }
     }
+    if (!in_memory && !read_only) {
+      std::filesystem::path parent = std::filesystem::path(path).parent_path();
+      if (!parent.empty()) {
+        std::error_code error;
+        std::filesystem::create_directories(parent, error);
+      }
+    }
     const int new_database_id = ++database_id_;
     try {
       std::shared_ptr<sqflite_database::DatabaseManager> database_manager =

@@ -24,15 +24,15 @@ void main() {
           await Directory(join(await getDatabasesPath(), dirname(path)))
               .delete(recursive: true);
         } catch (_) {}
-        Database? db;
-        try {
-          db = await openDatabase(path, version: 1);
-        } on DatabaseException catch (e) {
-          // Can't create database in a non existing directory
-          expect(e.toString().contains('open_failed'), true);
-        } finally {
-          await db?.close();
-        }
+        final db = await openDatabase(
+          path,
+          version: 1,
+          onCreate: (db, version) async {
+            expect(await db.getVersion(), 0);
+          },
+        );
+        expect(await db.getVersion(), 1);
+        await db.close();
       });
       test('failure', () {
         // This one seems ignored
