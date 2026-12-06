@@ -26,6 +26,9 @@ class LweWebView {
       <String, JavaScriptChannelParams>{};
   final List<(String, dynamic)> _pendingMethodCalls = <(String, dynamic)>[];
 
+  /// Called when the page shows a JavaScript alert dialog.
+  Future<void> Function(JavaScriptAlertDialogRequest request)? onJavaScriptAlertDialog;
+
   Future<bool?> _onMethodCall(MethodCall call) async {
     switch (call.method) {
       case 'javaScriptChannelMessage':
@@ -37,6 +40,16 @@ class LweWebView {
           _javaScriptChannelParams[channel]?.onMessageReceived(JavaScriptMessage(message: message));
         }
 
+        return true;
+      case 'onJavaScriptAlert':
+        final Map<String, Object?> arguments = (call.arguments as Map<Object?, Object?>)
+            .cast<String, Object?>();
+        await onJavaScriptAlertDialog?.call(
+          JavaScriptAlertDialogRequest(
+            message: arguments['message']! as String,
+            url: arguments['url']! as String,
+          ),
+        );
         return true;
     }
 

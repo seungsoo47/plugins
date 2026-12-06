@@ -21,7 +21,7 @@ This package is not an _endorsed_ implementation of `webview_flutter`. Therefore
 ```yaml
 dependencies:
   webview_flutter: ^4.14.1
-  webview_flutter_lwe: ^0.6.2
+  webview_flutter_lwe: ^0.7.0
 ```
 
 ## Example
@@ -74,6 +74,10 @@ await controller.setHorizontalScrollBarEnabled(true);
 ### Cookie management
 
 `WebViewCookieManager.getCookies` does not return cookies marked as `HttpOnly`. The Lightweight Web Engine only exposes cookies that are accessible to JavaScript (equivalent to `document.cookie`), so `HttpOnly` cookies sent by a server are stored and used for requests but are not included in the result.
+
+### JavaScript dialogs
+
+JavaScript `alert()` does not wait for the `setOnJavaScriptAlertDialog` callback to complete. The page script continues running right after `alert()` is called. `confirm()` and `prompt()` are not supported.
 
 ### Multimedia
 

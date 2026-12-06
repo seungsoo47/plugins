@@ -205,10 +205,7 @@ class LweWebViewController extends PlatformWebViewController {
   Future<void> setOnJavaScriptAlertDialog(
     Future<void> Function(JavaScriptAlertDialogRequest request) onJavaScriptAlertDialog,
   ) async {
-    throw UnimplementedError(
-      'This version of `LweWebViewController` currently has no '
-      'implementation of `setOnJavaScriptAlertDialog`.',
-    );
+    _webview.onJavaScriptAlertDialog = onJavaScriptAlertDialog;
   }
 
   @override

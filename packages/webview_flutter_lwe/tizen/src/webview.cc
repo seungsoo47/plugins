@@ -230,6 +230,22 @@ WebView::WebView(flutter::PluginRegistrar* registrar, int view_id,
             });
         return true;
       });
+  webview_instance_->RegisterShowAlertHandler([this](
+                                                  LWE::WebContainer* container,
+                                                  const std::string& origin,
+                                                  const std::string& message) {
+    dispatcher_->dispatchTaskOnMainThread([this, message, alive = is_alive_]() {
+      if (!*alive) return;
+      flutter::EncodableMap args = {
+          {flutter::EncodableValue("message"),
+           flutter::EncodableValue(message)},
+          {flutter::EncodableValue("url"),
+           flutter::EncodableValue(webview_instance_->GetURL())},
+      };
+      webview_channel_->InvokeMethod(
+          "onJavaScriptAlert", std::make_unique<flutter::EncodableValue>(args));
+    });
+  });
 }
 
 /**

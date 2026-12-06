@@ -133,6 +133,31 @@ Future<void> main() async {
     await expectLater(channelCompleter.future, completion('hello'));
   });
 
+  testWidgets('can receive JavaScript alert dialogs', (WidgetTester tester) async {
+    final pageFinished = Completer<void>();
+    final controller = WebViewController();
+    unawaited(controller.setJavaScriptMode(JavaScriptMode.unrestricted));
+    unawaited(
+      controller.setNavigationDelegate(
+        NavigationDelegate(onPageFinished: (_) => pageFinished.complete()),
+      ),
+    );
+
+    final alertRequest = Completer<JavaScriptAlertDialogRequest>();
+    await controller.setOnJavaScriptAlertDialog((JavaScriptAlertDialogRequest request) async {
+      alertRequest.complete(request);
+    });
+    await controller.loadRequest(Uri.parse(primaryUrl));
+
+    await tester.pumpWidget(WebViewWidget(controller: controller));
+    await pageFinished.future;
+
+    await controller.runJavaScript('alert("alert message")');
+    final JavaScriptAlertDialogRequest request = await alertRequest.future;
+    expect(request.message, 'alert message');
+    expect(request.url, primaryUrl);
+  });
+
   testWidgets('resize webview', (WidgetTester tester) async {
     final initialResizeCompleter = Completer<void>();
     final buttonTapResizeCompleter = Completer<void>();

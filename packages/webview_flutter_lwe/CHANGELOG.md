@@ -1,3 +1,7 @@
+## 0.7.0
+
+* Add support for `setOnJavaScriptAlertDialog`.
+
 ## 0.6.2
 
 * Update lightweight web engine (1.6.1).
