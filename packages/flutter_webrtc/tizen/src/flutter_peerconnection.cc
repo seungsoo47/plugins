@@ -1243,7 +1243,10 @@ void FlutterPeerConnectionObserver::OnAddStream(
 
     videoTracks.push_back(EncodableValue(videoTrack));
   }
-  remote_streams_[streamId] = scoped_refptr<RTCMediaStream>(stream);
+  {
+    std::lock_guard<std::mutex> lock(remote_mutex_);
+    remote_streams_[streamId] = scoped_refptr<RTCMediaStream>(stream);
+  }
   params[EncodableValue("videoTracks")] = EncodableValue(videoTracks);
 
   event_channel_->Success(EncodableValue(params));
@@ -1263,6 +1266,7 @@ void FlutterPeerConnectionObserver::OnAddTrack(
     scoped_refptr<RTCRtpReceiver> receiver) {
   auto track = receiver->track();
   if (track.get()) {
+    std::lock_guard<std::mutex> lock(remote_mutex_);
     remote_tracks_[track->id().std_string()] = track;
   }
 
@@ -1296,6 +1300,7 @@ void FlutterPeerConnectionObserver::OnTrack(
   auto receiver = transceiver->receiver();
   auto track = receiver->track();
   if (track.get()) {
+    std::lock_guard<std::mutex> lock(remote_mutex_);
     remote_tracks_[track->id().std_string()] = track;
   }
   EncodableMap params;
@@ -1320,6 +1325,7 @@ void FlutterPeerConnectionObserver::OnRemoveTrack(
     scoped_refptr<RTCRtpReceiver> receiver) {
   auto track = receiver->track();
   if (track.get()) {
+    std::lock_guard<std::mutex> lock(remote_mutex_);
     remote_tracks_.erase(track->id().std_string());
   }
 
@@ -1387,6 +1393,7 @@ void FlutterPeerConnectionObserver::OnRenegotiationNeeded() {
 
 scoped_refptr<RTCMediaStream> FlutterPeerConnectionObserver::MediaStreamForId(
     const std::string& id) {
+  std::lock_guard<std::mutex> lock(remote_mutex_);
   auto it = remote_streams_.find(id);
   if (it != remote_streams_.end()) return (*it).second;
   return nullptr;
@@ -1394,6 +1401,7 @@ scoped_refptr<RTCMediaStream> FlutterPeerConnectionObserver::MediaStreamForId(
 
 scoped_refptr<RTCMediaTrack> FlutterPeerConnectionObserver::MediaTrackForId(
     const std::string& id) {
+  std::lock_guard<std::mutex> lock(remote_mutex_);
   auto known = remote_tracks_.find(id);
   if (known != remote_tracks_.end()) return (*known).second;
 
@@ -1416,8 +1424,16 @@ scoped_refptr<RTCMediaTrack> FlutterPeerConnectionObserver::MediaTrackForId(
 }
 
 void FlutterPeerConnectionObserver::RemoveStreamForId(const std::string& id) {
-  auto it = remote_streams_.find(id);
-  if (it != remote_streams_.end()) remote_streams_.erase(it);
+  // NOTE: Release the stream after unlocking. Destroying it may block on the
+  // signaling thread, which takes the same lock.
+  scoped_refptr<RTCMediaStream> stream;
+  {
+    std::lock_guard<std::mutex> lock(remote_mutex_);
+    auto it = remote_streams_.find(id);
+    if (it == remote_streams_.end()) return;
+    stream = it->second;
+    remote_streams_.erase(it);
+  }
 }
 
 }  // namespace flutter_webrtc_plugin

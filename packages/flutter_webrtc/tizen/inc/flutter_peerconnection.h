@@ -43,6 +43,7 @@ class FlutterPeerConnectionObserver : public RTCPeerConnectionObserver {
   scoped_refptr<RTCPeerConnection> peerconnection_;
   std::map<std::string, scoped_refptr<RTCMediaStream>> remote_streams_;
   std::map<std::string, scoped_refptr<RTCMediaTrack>> remote_tracks_;
+  std::mutex remote_mutex_;
   FlutterWebRTCBase* base_;
   std::string id_;
 };

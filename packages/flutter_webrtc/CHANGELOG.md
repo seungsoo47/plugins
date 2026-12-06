@@ -2,6 +2,7 @@
 
 * Fix `MediaStreamTrack.captureFrame` occasionally waiting for the full timeout before returning a captured frame.
 * Fix `Helper.setVolume` failing to find remote audio tracks received with Unified Plan.
+* Fix a data race on the remote stream and track maps between the signaling thread and the platform thread.
 
 ## 0.2.7
 
