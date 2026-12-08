@@ -27,6 +27,17 @@ std::string GetVoiceName(int32_t voice_type) {
   }
 }
 
+std::string GetVoiceGender(int32_t voice_type) {
+  switch (voice_type) {
+    case TTS_VOICE_TYPE_MALE:
+      return "male";
+    case TTS_VOICE_TYPE_FEMALE:
+      return "female";
+    default:
+      return "unknown";
+  }
+}
+
 int32_t GetVoiceType(std::string voice_name) {
   if (voice_name == "auto") {
     return TTS_VOICE_TYPE_AUTO;
@@ -165,6 +176,7 @@ void TextToSpeech::InitializeSupportedLanaguagesAndVoiceType() {
         std::map<std::string, std::string> item;
         item["name"] = GetVoiceName(voice_type);
         item["locale"] = language;
+        item["gender"] = GetVoiceGender(voice_type);
         self->supported_voice_types_.push_back(item);
 
         LOG_INFO("Supported language: %s, voice_type: %s",

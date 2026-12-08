@@ -49,6 +49,22 @@ void main() {
     expect(voices, isNotEmpty);
   });
 
+  test('getVoices returns the gender of each voice', () async {
+    final voices =
+        (await flutterTts.getVoices as List).cast<Map<Object?, Object?>>();
+    expect(voices, isNotEmpty);
+    const genders = <String, String>{
+      'auto': 'unknown',
+      'male': 'male',
+      'female': 'female',
+      'child': 'unknown',
+    };
+    for (final voice in voices) {
+      expect(genders.keys, contains(voice['name']));
+      expect(voice['gender'], genders[voice['name']]);
+    }
+  });
+
   test('getDefaultVoice returns a voice', () async {
     expect(await flutterTts.getDefaultVoice, isNotNull);
   });

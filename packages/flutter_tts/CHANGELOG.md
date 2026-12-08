@@ -1,3 +1,7 @@
+## 1.9.0
+
+* Add `gender` to the voices returned by `getVoices`.
+
 ## 1.8.0
 
 * Add `clearVoice`.

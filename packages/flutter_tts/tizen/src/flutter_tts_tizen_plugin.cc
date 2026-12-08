@@ -279,6 +279,9 @@ class FlutterTtsTizenPlugin : public flutter::Plugin {
       map.insert(std::pair<flutter::EncodableValue, flutter::EncodableValue>(
           flutter::EncodableValue("locale"),
           flutter::EncodableValue(voice["locale"])));
+      map.insert(std::pair<flutter::EncodableValue, flutter::EncodableValue>(
+          flutter::EncodableValue("gender"),
+          flutter::EncodableValue(voice["gender"])));
       list.push_back(flutter::EncodableValue(map));
     }
     SendResult(flutter::EncodableValue(list));
