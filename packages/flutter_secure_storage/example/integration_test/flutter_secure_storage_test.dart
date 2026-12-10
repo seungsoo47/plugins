@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -97,6 +98,14 @@ void main() {
       expect(await _storage.read(key: 'KEY'), 'upper');
       final all = await _storage.readAll();
       expect(all.length, 2);
+    });
+
+    test('write with a key that cannot be stored throws', () async {
+      const key = 'a b';
+      await expectLater(
+        _storage.write(key: key, value: 'v'),
+        throwsA(isA<PlatformException>()),
+      );
     });
   });
 }

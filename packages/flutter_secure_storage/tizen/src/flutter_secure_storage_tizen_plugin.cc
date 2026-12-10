@@ -4,10 +4,12 @@
 
 #include "flutter_secure_storage_tizen_plugin.h"
 
+#include <ckmc/ckmc-error.h>
 #include <flutter/encodable_value.h>
 #include <flutter/method_channel.h>
 #include <flutter/plugin_registrar.h>
 #include <flutter/standard_method_codec.h>
+#include <tizen_error.h>
 
 #include <memory>
 #include <string>
@@ -82,7 +84,11 @@ class FlutterSecureStorageTizenPlugin : public flutter::Plugin {
         // Delete previous data.
         storage_.Delete(key);
       }
-      storage_.Write(key, value);
+      int ret = storage_.Write(key, value);
+      if (ret != CKMC_ERROR_NONE) {
+        result->Error(std::to_string(ret), get_error_message(ret));
+        return;
+      }
       result->Success();
     } else if (method_name == "read") {
       if (!arguments) {

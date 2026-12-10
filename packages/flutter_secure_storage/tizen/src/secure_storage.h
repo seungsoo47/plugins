@@ -16,7 +16,7 @@ class SecureStorage {
   SecureStorage();
   ~SecureStorage();
 
-  void Write(const std::string &key, const std::string &value);
+  int Write(const std::string &key, const std::string &value);
 
   std::optional<std::string> Read(const std::string &key);
 

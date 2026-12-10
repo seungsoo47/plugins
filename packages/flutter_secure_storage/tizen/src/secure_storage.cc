@@ -19,8 +19,11 @@ SecureStorage::SecureStorage() { CreateAesKeyOnce(); }
 
 SecureStorage::~SecureStorage() {}
 
-void SecureStorage::Write(const std::string &key, const std::string &value) {
+int SecureStorage::Write(const std::string &key, const std::string &value) {
   std::vector<uint8_t> encrypted = Encrypt(value);
+  if (encrypted.empty()) {
+    return CKMC_ERROR_UNKNOWN;
+  }
 
   ckmc_raw_buffer_s write_buffer;
   write_buffer.data = encrypted.data();
@@ -31,7 +34,7 @@ void SecureStorage::Write(const std::string &key, const std::string &value) {
       .extractable = true,
   };
 
-  ckmc_save_data(key.c_str(), write_buffer, policy);
+  return ckmc_save_data(key.c_str(), write_buffer, policy);
 }
 
 std::optional<std::string> SecureStorage::Read(const std::string &key) {
@@ -111,14 +114,17 @@ std::vector<uint8_t> SecureStorage::Encrypt(const std::string &value) {
   ckmc_param_list_set_buffer(params, CKMC_PARAM_ED_IV, &iv_buffer);
 
   ckmc_raw_buffer_s *encrypted_buffer = nullptr;
-  ckmc_encrypt_data(params, kSecureStorageAesKey, nullptr, plain_buffer,
-                    &encrypted_buffer);
+  int ret = ckmc_encrypt_data(params, kSecureStorageAesKey, nullptr,
+                              plain_buffer, &encrypted_buffer);
+  ckmc_param_list_free(params);
+  if (ret != CKMC_ERROR_NONE) {
+    return {};
+  }
 
   std::vector<uint8_t> encrypted(iv);
   encrypted.insert(encrypted.end(), encrypted_buffer->data,
                    encrypted_buffer->data + encrypted_buffer->size);
 
-  ckmc_param_list_free(params);
   ckmc_buffer_free(encrypted_buffer);
 
   return encrypted;

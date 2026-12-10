@@ -11,7 +11,7 @@ This package is not an _endorsed_ implementation of `flutter_secure_storage`. Th
 ```yaml
 dependencies:
   flutter_secure_storage: ^11.0.0
-  flutter_secure_storage_tizen: ^0.1.6
+  flutter_secure_storage_tizen: ^0.1.7
 ```
 
 Then you can import `flutter_secure_storage` in your Dart code:

@@ -1,3 +1,7 @@
+## 0.1.7
+
+* Throw a `PlatformException` when `write` fails instead of silently dropping the value.
+
 ## 0.1.6
 
 * Update flutter_secure_storage to 11.0.0.
