@@ -1,6 +1,7 @@
 ## 0.1.7
 
 * Throw a `PlatformException` when `write` fails instead of silently dropping the value.
+* Fix a crash in `read`, `readAll`, and `write` when stored data cannot be decrypted.
 
 ## 0.1.6
 

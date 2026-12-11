@@ -38,7 +38,7 @@ class SecureStorage {
 
   std::vector<uint8_t> Encrypt(const std::string &value);
 
-  std::string Decrypt(const std::vector<uint8_t> &value);
+  std::optional<std::string> Decrypt(const std::vector<uint8_t> &value);
 
   std::vector<uint8_t> GenerateRandomVector();
 

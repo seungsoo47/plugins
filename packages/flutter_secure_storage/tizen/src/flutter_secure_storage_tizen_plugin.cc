@@ -79,11 +79,8 @@ class FlutterSecureStorageTizenPlugin : public flutter::Plugin {
         return;
       }
 
-      std::optional<std::string> old_value = storage_.Read(key);
-      if (old_value.has_value()) {
-        // Delete previous data.
-        storage_.Delete(key);
-      }
+      // ckmc_save_data fails if the alias already exists.
+      storage_.Delete(key);
       int ret = storage_.Write(key, value);
       if (ret != CKMC_ERROR_NONE) {
         result->Error(std::to_string(ret), get_error_message(ret));

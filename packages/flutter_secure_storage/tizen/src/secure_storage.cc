@@ -48,8 +48,7 @@ std::optional<std::string> SecureStorage::Read(const std::string &key) {
                                  read_buffer->data + read_buffer->size);
   ckmc_buffer_free(read_buffer);
 
-  std::string decrypted = Decrypt(encrypted);
-  return decrypted;
+  return Decrypt(encrypted);
 }
 
 std::map<std::string, std::string> SecureStorage::ReadAll() {
@@ -58,7 +57,9 @@ std::map<std::string, std::string> SecureStorage::ReadAll() {
   std::map<std::string, std::string> map;
   for (const std::string &key : keys) {
     std::optional<std::string> value = Read(key);
-    map[key] = value.value();
+    if (value.has_value()) {
+      map[key] = value.value();
+    }
   }
 
   return map;
@@ -130,7 +131,8 @@ std::vector<uint8_t> SecureStorage::Encrypt(const std::string &value) {
   return encrypted;
 }
 
-std::string SecureStorage::Decrypt(const std::vector<uint8_t> &value) {
+std::optional<std::string> SecureStorage::Decrypt(
+    const std::vector<uint8_t> &value) {
   if (value.size() <= kInitializationVectorSize) {
     return "";
   }
@@ -153,13 +155,16 @@ std::string SecureStorage::Decrypt(const std::vector<uint8_t> &value) {
   encrypted_buffer.size = encrypted_value.size();
 
   ckmc_raw_buffer_s *decrypted_buffer = nullptr;
-  ckmc_decrypt_data(params, kSecureStorageAesKey, nullptr, encrypted_buffer,
-                    &decrypted_buffer);
+  int ret = ckmc_decrypt_data(params, kSecureStorageAesKey, nullptr,
+                              encrypted_buffer, &decrypted_buffer);
+  ckmc_param_list_free(params);
+  if (ret != CKMC_ERROR_NONE) {
+    return std::nullopt;
+  }
 
   std::string decrypted(decrypted_buffer->data,
                         decrypted_buffer->data + decrypted_buffer->size);
 
-  ckmc_param_list_free(params);
   ckmc_buffer_free(decrypted_buffer);
 
   return decrypted;
