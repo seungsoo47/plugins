@@ -88,6 +88,28 @@ void main() {
       expect(controller.value.position, const Duration(seconds: 3));
     });
 
+    test('can seek while seeking', () async {
+      await controller.initialize();
+
+      await Future.wait(<Future<void>>[
+        controller.seekTo(const Duration(seconds: 3)),
+        controller.seekTo(const Duration(seconds: 1)),
+        controller.seekTo(const Duration(seconds: 2)),
+      ]).timeout(const Duration(seconds: 5));
+
+      expect(controller.value.position, const Duration(seconds: 2));
+      expect(await controller.position, const Duration(seconds: 2));
+    });
+
+    test('completes seek when disposed while seeking', () async {
+      await controller.initialize();
+
+      final Future<void> seek = controller.seekTo(const Duration(seconds: 3));
+      await controller.dispose();
+
+      await seek.timeout(const Duration(seconds: 5));
+    });
+
     testWidgets('can be paused', (WidgetTester tester) async {
       await controller.initialize();
       // Mute to allow playing without DOM interaction on Web.

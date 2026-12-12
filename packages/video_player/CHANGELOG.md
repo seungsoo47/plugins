@@ -1,3 +1,7 @@
+## 2.7.1
+
+* Fix `seekTo` never completing when called while another seek is in progress or when the player is disposed while seeking.
+
 ## 2.7.0
 
 * Increase the minimum Tizen version to 6.0.

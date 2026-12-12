@@ -20,6 +20,7 @@
 #include <string>
 #include <vector>
 
+#include "video_player_error.h"
 #include "video_player_options.h"
 
 namespace video_player_tizen {
@@ -39,7 +40,8 @@ struct VideoTrack {
 
 class VideoPlayer {
  public:
-  using SeekCompletedCallback = std::function<void()>;
+  using SeekCompletedCallback =
+      std::function<void(std::optional<VideoPlayerError> error)>;
 
   explicit VideoPlayer(flutter::PluginRegistrar *plugin_registrar,
                        flutter::TextureRegistrar *texture_registrar,
@@ -80,6 +82,7 @@ class VideoPlayer {
   static void OnPrepared(void *data);
   static void OnBuffering(int percent, void *data);
   static void OnSeekCompleted(void *data);
+  void CompleteSeek();
   static void OnPlayCompleted(void *data);
   static void OnInterrupted(player_interrupted_code_e code, void *data);
   static void OnError(int error_code, void *data);
@@ -117,7 +120,9 @@ class VideoPlayer {
   std::mutex mutex_;
   std::queue<media_packet_h> packet_queue_;
 
-  SeekCompletedCallback on_seek_completed_;
+  int32_t pending_seek_position_ = 0;
+  std::vector<SeekCompletedCallback> seek_callbacks_;
+  std::vector<SeekCompletedCallback> pending_seek_callbacks_;
 
 #ifdef TV_PROFILE
   guint timer_id_ = 0;

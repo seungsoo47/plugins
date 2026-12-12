@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <iterator>
 #include <sstream>
 
 #include "ftpw_video_player.h"
@@ -382,16 +383,23 @@ void VideoPlayer::SetPlaybackSpeed(double speed) {
 void VideoPlayer::SeekTo(int32_t position, SeekCompletedCallback callback) {
   LOG_DEBUG("[VideoPlayer] position: %d", position);
 
-  on_seek_completed_ = std::move(callback);
+  if (!seek_callbacks_.empty()) {
+    pending_seek_position_ = position;
+    pending_seek_callbacks_.push_back(std::move(callback));
+    return;
+  }
+
   int ret =
       player_set_play_position(player_, position, true, OnSeekCompleted, this);
-  if (ret != PLAYER_ERROR_NONE) {
-    on_seek_completed_ = nullptr;
+  if (ret == PLAYER_ERROR_NONE) {
+    seek_callbacks_.push_back(std::move(callback));
+  } else {
     // TODO(jsuya):Live content does not provide a duration that allows
     // SeekTo(), so we call Play() to start playback immediately from the
     // current.
     if (position == 0 && IsLive()) {
       Play();
+      callback(std::nullopt);
     } else {
       throw VideoPlayerError("player_set_play_position failed",
                              get_error_message(ret));
@@ -523,6 +531,17 @@ void VideoPlayer::SelectVideoTrack(int32_t bandwidth, int32_t width,
 
 void VideoPlayer::Dispose() {
   LOG_DEBUG("[VideoPlayer] Player disposing.");
+
+  std::vector<SeekCompletedCallback> seek_callbacks;
+  seek_callbacks.swap(seek_callbacks_);
+  seek_callbacks.insert(
+      seek_callbacks.end(),
+      std::make_move_iterator(pending_seek_callbacks_.begin()),
+      std::make_move_iterator(pending_seek_callbacks_.end()));
+  pending_seek_callbacks_.clear();
+  for (const auto &callback : seek_callbacks) {
+    callback(std::nullopt);
+  }
 
   std::lock_guard<std::mutex> lock(mutex_);
   is_initialized_ = false;
@@ -733,10 +752,62 @@ void VideoPlayer::OnBuffering(int percent, void *data) {
 void VideoPlayer::OnSeekCompleted(void *data) {
   LOG_DEBUG("[VideoPlayer] Seek completed.");
 
+  // NOTE: Seeking again from this callback blocks the player, so the seek is
+  // completed on the main thread.
   auto *player = static_cast<VideoPlayer *>(data);
-  if (player->on_seek_completed_) {
-    player->on_seek_completed_();
-    player->on_seek_completed_ = nullptr;
+  std::lock_guard<std::mutex> lock(player->event_dispatch_state_->mutex);
+  if (player->event_dispatch_state_->disposed || !player->main_context_) {
+    return;
+  }
+  auto *state =
+      new std::shared_ptr<EventDispatchState>(player->event_dispatch_state_);
+  GSource *source = g_idle_source_new();
+  g_source_set_callback(
+      source,
+      [](gpointer data) -> gboolean {
+        auto state = static_cast<std::shared_ptr<EventDispatchState> *>(data);
+        VideoPlayer *player = nullptr;
+        {
+          std::lock_guard<std::mutex> lock((*state)->mutex);
+          if (!(*state)->disposed) {
+            player = (*state)->player;
+          }
+        }
+        if (player) {
+          player->CompleteSeek();
+        }
+        return G_SOURCE_REMOVE;
+      },
+      state,
+      [](gpointer data) {
+        delete static_cast<std::shared_ptr<EventDispatchState> *>(data);
+      });
+  g_source_attach(source, player->main_context_.get());
+  g_source_unref(source);
+}
+
+void VideoPlayer::CompleteSeek() {
+  std::vector<SeekCompletedCallback> completed_callbacks;
+  completed_callbacks.swap(seek_callbacks_);
+  std::vector<SeekCompletedCallback> failed_callbacks;
+  std::optional<VideoPlayerError> error;
+  if (!pending_seek_callbacks_.empty()) {
+    int ret = player_set_play_position(player_, pending_seek_position_, true,
+                                       OnSeekCompleted, this);
+    if (ret == PLAYER_ERROR_NONE) {
+      seek_callbacks_.swap(pending_seek_callbacks_);
+    } else {
+      error = VideoPlayerError("player_set_play_position failed",
+                               get_error_message(ret));
+      failed_callbacks.swap(pending_seek_callbacks_);
+    }
+  }
+
+  for (const auto &callback : completed_callbacks) {
+    callback(std::nullopt);
+  }
+  for (const auto &callback : failed_callbacks) {
+    callback(error);
   }
 }
 

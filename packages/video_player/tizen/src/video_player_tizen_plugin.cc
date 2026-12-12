@@ -243,8 +243,15 @@ void VideoPlayerTizenPlugin::SeekTo(
     return;
   }
   try {
-    iter->second->SeekTo(msg.position(),
-                         [result]() -> void { result(std::nullopt); });
+    iter->second->SeekTo(
+        msg.position(),
+        [result](std::optional<VideoPlayerError> error) -> void {
+          if (error) {
+            result(FlutterError(error->code(), error->message()));
+          } else {
+            result(std::nullopt);
+          }
+        });
   } catch (const VideoPlayerError &error) {
     result(FlutterError(error.code(), error.message()));
   }
