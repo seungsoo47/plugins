@@ -533,5 +533,52 @@ void main() {
         await db.close();
       }
     });
+
+    test('deleteDatabase removes the WAL files', () async {
+      final path = join(await getDatabasesPath(), 'test_delete_wal.db');
+      bool exists(String suffix) => File('$path$suffix').existsSync();
+      Future<Database> open() => openDatabase(
+        path,
+        singleInstance: false,
+        version: 1,
+        onConfigure: (db) => db.rawQuery('PRAGMA journal_mode=WAL'),
+        onCreate: (db, version) => db.execute('CREATE TABLE Test (name TEXT)'),
+      );
+      await deleteDatabase(path);
+
+      final db = await open();
+      try {
+        await db.insert('Test', {'name': 'test'});
+        expect(exists('-wal'), isTrue);
+        await deleteDatabase(path);
+        expect(['', '-wal', '-shm', '-journal'].where(exists), isEmpty);
+      } finally {
+        await db.close();
+      }
+
+      final newDb = await open();
+      try {
+        expect(
+          Sqflite.firstIntValue(
+            await newDb.rawQuery('SELECT COUNT(*) FROM Test'),
+          ),
+          0,
+        );
+      } finally {
+        await newDb.close();
+      }
+      await deleteDatabase(path);
+    });
+
+    test('deleteDatabase on a directory', () async {
+      final path = join(await getDatabasesPath(), 'test_delete_directory');
+      final file = File(join(path, 'file'))..createSync(recursive: true);
+      try {
+        await deleteDatabase(path);
+        expect(file.existsSync(), isTrue);
+      } finally {
+        await Directory(path).delete(recursive: true);
+      }
+    });
   });
 }

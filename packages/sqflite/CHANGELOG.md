@@ -1,6 +1,7 @@
 ## 0.2.1
 
 * Create the missing parent directory when opening a database.
+* Delete the `-journal`, `-shm` and `-wal` files in `deleteDatabase`, and stop crashing when the path is a non-empty directory.
 
 ## 0.2.0
 

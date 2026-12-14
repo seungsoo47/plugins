@@ -626,8 +626,10 @@ class SqflitePlugin : public flutter::Plugin {
         }
       }
     }
-    // TODO: Safe check before delete.
-    std::filesystem::remove(path);
+    std::error_code error;
+    for (const char *suffix : {"", "-journal", "-shm", "-wal"}) {
+      std::filesystem::remove(path + suffix, error);
+    }
     result->Success();
   }
 
