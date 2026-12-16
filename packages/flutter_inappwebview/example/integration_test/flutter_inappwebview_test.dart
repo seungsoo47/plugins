@@ -17,6 +17,8 @@ const String _fixtureHtml = '''
 <html>
   <head>
     <meta charset="utf-8">
+    <meta name="description" content="Fixture description" data-test="meta">
+    <meta name="theme-color" content="#123456">
     <title>Fixture title</title>
     <style>
       html, body {
@@ -216,6 +218,28 @@ void main() {
       ),
       'Fixture Page',
     );
+  });
+
+  testWidgets('getHtml, getMetaTags, and getMetaThemeColor read the page', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+
+    await _loadFixture(controller);
+
+    final String? html = await controller.getHtml();
+    expect(html, startsWith('<html'));
+    expect(html, contains('<h1>Fixture Page</h1>'));
+
+    final MetaTag description = (await controller.getMetaTags()).firstWhere(
+      (MetaTag metaTag) => metaTag.name == 'description',
+    );
+    expect(description.content, 'Fixture description');
+    expect(description.attrs, hasLength(1));
+    expect(description.attrs!.first.name, 'data-test');
+    expect(description.attrs!.first.value, 'meta');
+
+    expect(await controller.getMetaThemeColor(), const Color(0xff123456));
   });
 
   testWidgets('JavaScript dialog callbacks control responses', (

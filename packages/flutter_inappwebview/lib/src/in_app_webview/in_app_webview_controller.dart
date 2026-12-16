@@ -387,7 +387,10 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<String?> getHtml() async {
-    _unsupported('getHtml');
+    final dynamic html = await evaluateJavascript(
+      source: "window.document.getElementsByTagName('html')[0].outerHTML;",
+    );
+    return html is String && html.isNotEmpty ? html : null;
   }
 
   @override
@@ -780,12 +783,98 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<List<MetaTag>> getMetaTags() async {
-    _unsupported('getMetaTags');
+    final List<MetaTag> metaTags = <MetaTag>[];
+
+    final List<Map<dynamic, dynamic>>? metaTagList =
+        (await evaluateJavascript(
+                  source: '''
+(function() {
+  var metaTags = [];
+  var metaTagNodes = document.head.getElementsByTagName('meta');
+  for (var i = 0; i < metaTagNodes.length; i++) {
+    var metaTagNode = metaTagNodes[i];
+
+    var otherAttributes = metaTagNode.getAttributeNames();
+    var nameIndex = otherAttributes.indexOf("name");
+    if (nameIndex !== -1) otherAttributes.splice(nameIndex, 1);
+    var contentIndex = otherAttributes.indexOf("content");
+    if (contentIndex !== -1) otherAttributes.splice(contentIndex, 1);
+
+    var attrs = [];
+    for (var j = 0; j < otherAttributes.length; j++) {
+      var otherAttribute = otherAttributes[j];
+      attrs.push(
+        {
+          name: otherAttribute,
+          value: metaTagNode.getAttribute(otherAttribute)
+        }
+      );
+    }
+
+    metaTags.push(
+      {
+        name: metaTagNode.name,
+        content: metaTagNode.content,
+        attrs: attrs
+      }
+    );
+  }
+  return metaTags;
+})();
+''',
+                )
+                as List<dynamic>?)
+            ?.cast<Map<dynamic, dynamic>>();
+
+    if (metaTagList == null) {
+      return metaTags;
+    }
+
+    for (final Map<dynamic, dynamic> metaTag in metaTagList) {
+      final List<MetaTagAttribute> attrs = <MetaTagAttribute>[];
+
+      for (final dynamic metaTagAttr in metaTag['attrs']) {
+        attrs.add(
+          MetaTagAttribute(
+            name: metaTagAttr['name'],
+            value: metaTagAttr['value'],
+          ),
+        );
+      }
+
+      metaTags.add(
+        MetaTag(
+          name: metaTag['name'],
+          content: metaTag['content'],
+          attrs: attrs,
+        ),
+      );
+    }
+
+    return metaTags;
   }
 
   @override
   Future<Color?> getMetaThemeColor() async {
-    _unsupported('getMetaThemeColor');
+    final List<MetaTag> metaTags = await getMetaTags();
+    MetaTag? metaTagThemeColor;
+
+    for (final MetaTag metaTag in metaTags) {
+      if (metaTag.name == 'theme-color') {
+        metaTagThemeColor = metaTag;
+        break;
+      }
+    }
+
+    if (metaTagThemeColor == null) {
+      return null;
+    }
+
+    final String? colorValue = metaTagThemeColor.content;
+
+    return colorValue != null
+        ? UtilColor.fromStringRepresentation(colorValue)
+        : null;
   }
 
   @override

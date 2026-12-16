@@ -28,7 +28,7 @@ Add the internet privilege to the app manifest:
 ```yaml
 dependencies:
   flutter_inappwebview: ^6.1.5
-  flutter_inappwebview_tizen: ^0.3.2
+  flutter_inappwebview_tizen: ^0.4.0
 ```
 
 ```dart
@@ -81,6 +81,7 @@ class WebViewExample extends StatelessWidget {
 - A subset of `InAppWebViewSettings`: `javaScriptEnabled`, `supportZoom`,
   `userAgent`, `transparentBackground`, and `useShouldOverrideUrlLoading`
 - `clearCache`, `clearAllCache`, `getDefaultUserAgent`, `handlesURLScheme`
+- `getHtml`, `getMetaTags`, and `getMetaThemeColor`
 - `CookieManager.deleteAllCookies()`
 
 `InAppWebViewController.getDefaultUserAgent()` returns the user agent that was

@@ -1,3 +1,7 @@
+## 0.4.0
+
+- Add support for `getHtml`, `getMetaTags`, and `getMetaThemeColor`.
+
 ## 0.3.2
 
 - Fix `getProgress` returning a stale value right after `onLoadStop`.
