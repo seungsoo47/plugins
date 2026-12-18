@@ -32,6 +32,11 @@ void main() {
     expect(await canLaunch('https://flutter.dev'), true);
   });
 
+  test('canLaunch returns true for a scheme handled by an installed app', () async {
+    // NOTE: The example app registers this scheme in tizen-manifest.xml.
+    expect(await canLaunchUrl(Uri(scheme: 'urllauncherexample', path: 'a_path')), true);
+  });
+
   test('supportsLaunchMode', () async {
     expect(await supportsLaunchMode(LaunchMode.platformDefault), true);
     expect(await supportsLaunchMode(LaunchMode.externalApplication), true);

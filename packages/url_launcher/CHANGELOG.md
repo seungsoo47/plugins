@@ -1,3 +1,7 @@
+## 2.1.10
+
+* Return true from `canLaunch` for non-HTTP(S) URLs when an installed app can handle them.
+
 ## 2.1.9
 
 * Update url_launcher to 6.3.3.

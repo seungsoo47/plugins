@@ -23,7 +23,20 @@ class UrlLauncherPlugin extends UrlLauncherPlatform {
 
   @override
   Future<bool> canLaunch(String url) async {
-    return _supportedSchemes.contains(_getUrlScheme(url));
+    final String? scheme = _getUrlScheme(url);
+    if (_supportedSchemes.contains(scheme)) {
+      return true;
+    }
+    if (scheme == null || scheme.isEmpty) {
+      return false;
+    }
+    final appControl =
+        AppControl(operation: 'http://tizen.org/appcontrol/operation/view', uri: url);
+    try {
+      return (await appControl.getMatchedAppIds()).isNotEmpty;
+    } on PlatformException {
+      return false;
+    }
   }
 
   @override
