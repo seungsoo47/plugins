@@ -1,3 +1,7 @@
+## 0.2.8
+
+* Fix a crash when `facingMode` is given as an object such as `{ideal: ...}`, and accept `exact`/`ideal` forms for audio `deviceId`.
+
 ## 0.2.7
 
 * Apply `echoCancellation`, `noiseSuppression` and `autoGainControl` audio constraints.

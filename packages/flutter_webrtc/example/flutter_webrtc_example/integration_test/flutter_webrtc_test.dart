@@ -175,6 +175,23 @@ void main() {
       },
       timeout: const Timeout(Duration(seconds: 10)),
     );
+
+    test(
+      'accepts facingMode in object form',
+      () async {
+        final stream = await navigator.mediaDevices.getUserMedia(
+          <String, dynamic>{
+            'audio': true,
+            'video': <String, dynamic>{
+              'facingMode': <String, dynamic>{'ideal': 'user'},
+            },
+          },
+        );
+        expect(stream.getAudioTracks(), hasLength(1));
+        await stream.dispose();
+      },
+      timeout: const Timeout(Duration(seconds: 10)),
+    );
   });
 
   group('RTCDataChannel', () {

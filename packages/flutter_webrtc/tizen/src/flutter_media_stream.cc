@@ -156,10 +156,23 @@ std::string getSourceIdConstraint(const EncodableMap& mediaConstraints) {
   return "";
 }
 
-std::string getDeviceIdConstraint(const EncodableMap& mediaConstraints) {
-  auto it = mediaConstraints.find(EncodableValue("deviceId"));
-  if (it != mediaConstraints.end() && TypeIs<std::string>(it->second)) {
+std::string getConstrainString(const EncodableMap& constraints,
+                               const std::string& key) {
+  auto it = constraints.find(EncodableValue(key));
+  if (it == constraints.end()) {
+    return "";
+  }
+  if (TypeIs<std::string>(it->second)) {
     return GetValue<std::string>(it->second);
+  }
+  if (TypeIs<EncodableMap>(it->second)) {
+    const EncodableMap& constraint = GetValue<EncodableMap>(it->second);
+    for (const char* name : {"exact", "ideal"}) {
+      auto value = constraint.find(EncodableValue(name));
+      if (value != constraint.end() && TypeIs<std::string>(value->second)) {
+        return GetValue<std::string>(value->second);
+      }
+    }
   }
   return "";
 }
@@ -189,7 +202,7 @@ void FlutterMediaStream::GetUserAudio(const EncodableMap& constraints,
     if (TypeIs<EncodableMap>(audio)) {
       EncodableMap localMap = GetValue<EncodableMap>(audio);
       sourceId = getSourceIdConstraint(localMap);
-      deviceId = getDeviceIdConstraint(localMap);
+      deviceId = getConstrainString(localMap, "deviceId");
       audioConstraints = base_->ParseMediaConstraints(localMap);
       enable_audio = true;
       audio_options.echo_cancellation = getAudioProcessingFlag(
@@ -279,14 +292,6 @@ void FlutterMediaStream::GetUserAudio(const EncodableMap& constraints,
   }
 }
 
-std::string getFacingMode(const EncodableMap& mediaConstraints) {
-  return mediaConstraints.find(EncodableValue("facingMode")) !=
-                 mediaConstraints.end()
-             ? GetValue<std::string>(
-                   mediaConstraints.find(EncodableValue("facingMode"))->second)
-             : "";
-}
-
 EncodableValue getConstrainInt(const EncodableMap& constraints,
                                const std::string& key) {
   EncodableValue value;
@@ -323,7 +328,7 @@ void FlutterMediaStream::GetUserVideo(const EncodableMap& constraints,
     }
   }
 
-  std::string facing_mode = getFacingMode(video_constraints);
+  std::string facing_mode = getConstrainString(video_constraints, "facingMode");
   // bool isFacing = facing_mode == "" || facing_mode != "environment";
   std::string sourceId = getSourceIdConstraint(video_constraints);
 
