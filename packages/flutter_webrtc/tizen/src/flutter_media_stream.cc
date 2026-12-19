@@ -321,10 +321,10 @@ void FlutterMediaStream::GetUserVideo(const EncodableMap& constraints,
   auto it = constraints.find(EncodableValue("video"));
   if (it != constraints.end() && TypeIs<EncodableMap>(it->second)) {
     video_constraints = GetValue<EncodableMap>(it->second);
-    if (video_constraints.find(EncodableValue("mandatory")) !=
-        video_constraints.end()) {
-      video_mandatory = GetValue<EncodableMap>(
-          video_constraints.find(EncodableValue("mandatory"))->second);
+    auto mandatory_it = video_constraints.find(EncodableValue("mandatory"));
+    if (mandatory_it != video_constraints.end() &&
+        TypeIs<EncodableMap>(mandatory_it->second)) {
+      video_mandatory = GetValue<EncodableMap>(mandatory_it->second);
     }
   }
 

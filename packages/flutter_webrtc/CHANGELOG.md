@@ -1,6 +1,7 @@
 ## 0.2.8
 
 * Fix a crash when `facingMode` is given as an object such as `{ideal: ...}`, and accept `exact`/`ideal` forms for audio `deviceId`.
+* Fix a crash when a `mandatory` constraint or an `optional` entry is not a map.
 
 ## 0.2.7
 

@@ -160,10 +160,11 @@ scoped_refptr<RTCMediaConstraints> FlutterWebRTCBase::ParseMediaConstraints(
   scoped_refptr<RTCMediaConstraints> media_constraints =
       RTCMediaConstraints::Create();
 
-  if (constraints.find(EncodableValue("mandatory")) != constraints.end()) {
-    auto it = constraints.find(EncodableValue("mandatory"));
-    const EncodableMap mandatory = GetValue<EncodableMap>(it->second);
-    ParseConstraints(mandatory, media_constraints, kMandatory);
+  auto mandatory_it = constraints.find(EncodableValue("mandatory"));
+  if (mandatory_it != constraints.end() &&
+      TypeIs<EncodableMap>(mandatory_it->second)) {
+    ParseConstraints(GetValue<EncodableMap>(mandatory_it->second),
+                     media_constraints, kMandatory);
   } else {
     // Log.d(TAG, "mandatory constraints are not a map");
   }
@@ -177,6 +178,7 @@ scoped_refptr<RTCMediaConstraints> FlutterWebRTCBase::ParseMediaConstraints(
     } else if (TypeIs<EncodableList>(optional)) {
       const EncodableList list = GetValue<EncodableList>(optional);
       for (size_t i = 0; i < list.size(); i++) {
+        if (!TypeIs<EncodableMap>(list[i])) continue;
         ParseConstraints(GetValue<EncodableMap>(list[i]), media_constraints,
                          kOptional);
       }

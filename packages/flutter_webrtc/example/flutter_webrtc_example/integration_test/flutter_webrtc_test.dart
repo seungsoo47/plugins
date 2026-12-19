@@ -192,6 +192,24 @@ void main() {
       },
       timeout: const Timeout(Duration(seconds: 10)),
     );
+
+    test(
+      'ignores non-map mandatory and optional constraints',
+      () async {
+        final stream = await navigator.mediaDevices.getUserMedia(
+          <String, dynamic>{
+            'audio': <String, dynamic>{
+              'mandatory': 'invalid',
+              'optional': <dynamic>['invalid'],
+            },
+            'video': <String, dynamic>{'mandatory': 'invalid'},
+          },
+        );
+        expect(stream.getAudioTracks(), hasLength(1));
+        await stream.dispose();
+      },
+      timeout: const Timeout(Duration(seconds: 10)),
+    );
   });
 
   group('RTCDataChannel', () {
