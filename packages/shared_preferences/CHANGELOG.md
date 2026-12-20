@@ -1,7 +1,8 @@
-## NEXT
+## 2.3.6
 
 * Omit obvious local variable types.
 * Reformat with a line length of 100.
+* Fix `remove` returning `false` for a missing key, which could stop `clear` before removing the remaining keys.
 
 ## 2.3.5
 

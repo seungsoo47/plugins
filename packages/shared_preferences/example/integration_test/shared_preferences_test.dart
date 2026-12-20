@@ -70,6 +70,10 @@ void main() {
         expect(preferences.get('testKey'), isNull);
       });
 
+      test('removing a missing key', () async {
+        expect(await preferences.remove('missingKey'), isTrue);
+      });
+
       test('clearing', () async {
         await preferences.setString('String', testString);
         await preferences.setBool('bool', testBool);
@@ -168,6 +172,19 @@ void main() {
 
       final double? testDouble = prefs.getDouble(notAllowedDouble);
       expect(testDouble, null);
+    });
+
+    test('clearing after a key is removed by SharedPreferencesAsync', () async {
+      SharedPreferences.resetStatic();
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.setString('removedKey', testString);
+      await prefs.setString('remainingKey', testString);
+      await SharedPreferencesAsync().remove('flutter.removedKey');
+
+      expect(await prefs.clear(), isTrue);
+      await prefs.reload();
+      expect(prefs.getKeys(), isEmpty);
+      SharedPreferences.resetStatic();
     });
   });
 

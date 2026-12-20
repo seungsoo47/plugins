@@ -149,11 +149,13 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
   @override
   Future<bool> remove(String key) async {
     return using((Arena arena) {
-      final ret = tizen.preference_remove(key.toNativeChar(allocator: arena)) == 0;
-      if (ret) {
+      final int ret = tizen.preference_remove(key.toNativeChar(allocator: arena));
+      if (ret == preference_error_e.PREFERENCE_ERROR_NONE ||
+          ret == preference_error_e.PREFERENCE_ERROR_NO_KEY) {
         _preferences.remove(key);
+        return true;
       }
-      return ret;
+      return false;
     });
   }
 
