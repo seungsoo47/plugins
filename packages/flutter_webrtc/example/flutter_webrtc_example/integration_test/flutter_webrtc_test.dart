@@ -151,6 +151,22 @@ void main() {
       await pc1.close();
       await pc2.close();
     }, timeout: const Timeout(Duration(seconds: 10)));
+
+    test('getDirection returns the configured direction', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final transceiver = await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendOnly),
+      );
+      expect(await transceiver.getDirection(), TransceiverDirection.SendOnly);
+
+      await transceiver.setDirection(TransceiverDirection.RecvOnly);
+      expect(await transceiver.getDirection(), TransceiverDirection.RecvOnly);
+
+      await transceiver.stop();
+      expect(await transceiver.getDirection(), TransceiverDirection.Stopped);
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
   });
 
   group('getUserMedia', () {

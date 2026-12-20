@@ -33,7 +33,7 @@ std::string transceiverDirectionString(RTCRtpTransceiverDirection direction) {
     case RTCRtpTransceiverDirection::kInactive:
       return "inactive";
     case RTCRtpTransceiverDirection::kStopped:
-      return "stoped";
+      return "stopped";
   }
   return "";
 }
@@ -532,7 +532,7 @@ RTCRtpTransceiverDirection FlutterPeerConnection::stringToTransceiverDirection(
     return RTCRtpTransceiverDirection::kSendOnly;
   } else if (0 == direction.compare("recvonly")) {
     return RTCRtpTransceiverDirection::kRecvOnly;
-  } else if (0 == direction.compare("stoped")) {
+  } else if (0 == direction.compare("stopped")) {
     return RTCRtpTransceiverDirection::kStopped;
   } else if (0 == direction.compare("inactive")) {
     return RTCRtpTransceiverDirection::kInactive;
@@ -857,6 +857,22 @@ void FlutterPeerConnection::RtpTransceiverGetCurrentDirection(
   EncodableMap map;
   map[EncodableValue("result")] = EncodableValue(
       transceiverDirectionString(transceiver->current_direction()));
+  result_ptr->Success(EncodableValue(map));
+}
+
+void FlutterPeerConnection::RtpTransceiverGetDirection(
+    RTCPeerConnection* pc, std::string transceiverId,
+    std::unique_ptr<MethodResultProxy> result) {
+  std::shared_ptr<MethodResultProxy> result_ptr(result.release());
+
+  auto transceiver = getRtpTransceiverById(pc, transceiverId);
+  if (nullptr == transceiver.get()) {
+    result_ptr->Error("rtpTransceiverGetDirection", "transceiver is null");
+    return;
+  }
+  EncodableMap map;
+  map[EncodableValue("result")] =
+      EncodableValue(transceiverDirectionString(transceiver->direction()));
   result_ptr->Success(EncodableValue(map));
 }
 
