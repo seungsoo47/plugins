@@ -3,6 +3,7 @@
 * Omit obvious local variable types.
 * Reformat with a line length of 100.
 * Fix `remove` returning `false` for a missing key, which could stop `clear` before removing the remaining keys.
+* Fix `reload` and `clear` ignoring values written to the preference store outside the legacy API.
 
 ## 2.3.5
 

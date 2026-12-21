@@ -186,6 +186,20 @@ void main() {
       expect(prefs.getKeys(), isEmpty);
       SharedPreferences.resetStatic();
     });
+
+    test('reload and clear see a key written by SharedPreferencesAsync', () async {
+      SharedPreferences.resetStatic();
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+      await SharedPreferencesAsync().setString('flutter.asyncKey', testString);
+
+      await prefs.reload();
+      expect(prefs.getString('asyncKey'), testString);
+
+      expect(await prefs.clear(), isTrue);
+      expect(await SharedPreferencesAsync().getString('flutter.asyncKey'), isNull);
+      SharedPreferences.resetStatic();
+    });
   });
 
   group('shared_preferences_async', () {

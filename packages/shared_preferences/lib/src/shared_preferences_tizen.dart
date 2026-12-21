@@ -23,7 +23,7 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
 
   static const String _defaultPrefix = 'flutter.';
 
-  static Map<String, Object>? _cachedPreferences;
+  static late Map<String, Object> _items;
   static const String _separator = '␞';
 
   static bool _preferenceItemCallback(Pointer<Char> pKey, Pointer<Void> data) {
@@ -35,19 +35,19 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
     using((Arena arena) {
       final Pointer<Bool> pBool = arena();
       if (tizen.preference_get_boolean(pKey, pBool) == 0) {
-        _cachedPreferences![key] = pBool.value;
+        _items[key] = pBool.value;
         return;
       }
 
       final Pointer<Double> pDouble = arena();
       if (tizen.preference_get_double(pKey, pDouble) == 0) {
-        _cachedPreferences![key] = pDouble.value;
+        _items[key] = pDouble.value;
         return;
       }
 
       final Pointer<Int> pInt = arena();
       if (tizen.preference_get_int(pKey, pInt) == 0) {
-        _cachedPreferences![key] = pInt.value;
+        _items[key] = pInt.value;
         return;
       }
 
@@ -56,12 +56,12 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
         final Pointer<Char> pString = ppString.value;
         final String stringValue = pString.toDartString();
         if (stringValue == _separator) {
-          _cachedPreferences![key] = <String>[];
+          _items[key] = <String>[];
         } else if (stringValue.contains(_separator)) {
           final List<String> list = stringValue.split(_separator);
-          _cachedPreferences![key] = list.getRange(1, list.length - 1).toList();
+          _items[key] = list.getRange(1, list.length - 1).toList();
         } else {
-          _cachedPreferences![key] = stringValue;
+          _items[key] = stringValue;
         }
         arena.using(pString, calloc.free);
         return;
@@ -71,18 +71,14 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
     return true;
   }
 
-  Map<String, Object> get _preferences {
-    if (_cachedPreferences != null) {
-      return _cachedPreferences!;
-    }
-    _cachedPreferences = <String, Object>{};
-
+  Map<String, Object> _readPreferences() {
+    _items = <String, Object>{};
     final int ret = tizen.preference_foreach_item(
       Pointer.fromFunction(_preferenceItemCallback, false),
       nullptr,
     );
     if (ret == 0) {
-      return _cachedPreferences!;
+      return _items;
     }
     return <String, Object>{};
   }
@@ -104,7 +100,7 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
   @override
   Future<bool> clearWithParameters(ClearParameters parameters) async {
     final PreferencesFilter filter = parameters.filter;
-    final keys = List<String>.of(_preferences.keys);
+    final keys = List<String>.of(_readPreferences().keys);
 
     for (final key in keys) {
       if (key.startsWith(filter.prefix) &&
@@ -136,9 +132,7 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
     GetAllParameters parameters,
   ) async {
     final PreferencesFilter filter = parameters.filter;
-    final withPrefix = Map<String, Object>.from(
-      _preferences,
-    );
+    final Map<String, Object> withPrefix = _readPreferences();
     withPrefix.removeWhere(
       (String key, _) =>
           !(key.startsWith(filter.prefix) && (filter.allowList?.contains(key) ?? true)),
@@ -150,12 +144,8 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
   Future<bool> remove(String key) async {
     return using((Arena arena) {
       final int ret = tizen.preference_remove(key.toNativeChar(allocator: arena));
-      if (ret == preference_error_e.PREFERENCE_ERROR_NONE ||
-          ret == preference_error_e.PREFERENCE_ERROR_NO_KEY) {
-        _preferences.remove(key);
-        return true;
-      }
-      return false;
+      return ret == preference_error_e.PREFERENCE_ERROR_NONE ||
+          ret == preference_error_e.PREFERENCE_ERROR_NO_KEY;
     });
   }
 
@@ -186,11 +176,7 @@ class SharedPreferencesPlugin extends SharedPreferencesStorePlatform {
           throw UnimplementedError('Not supported type: $valueType');
       }
     });
-    if (ret == 0) {
-      _preferences[key] = value;
-      return true;
-    }
-    return false;
+    return ret == 0;
   }
 
   String _joinStringList(List<String> list) {
