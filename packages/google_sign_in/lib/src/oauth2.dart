@@ -284,7 +284,7 @@ class DeviceAuthClient {
       final json = convert.jsonDecode(response.body) as Map<String, Object?>;
       throw AuthorizationException(
         json['error']! as String,
-        json['error_description']! as String?,
+        json['error_description'] as String?,
         json['error_uri'] is String ? Uri.parse(json['error_uri']! as String) : null,
       );
     } else {

@@ -1,5 +1,8 @@
-## NEXT
+## 0.3.0
 
+* Request the scopes passed to `authenticate` as `scopeHint` during sign-in.
+* Fix OAuth errors without a description being reported as `unknownError`.
+* Keep previously granted scopes when authorizing additional scopes.
 * Increase the minimum Tizen version to 6.0.
 * Omit obvious local variable types.
 * Reformat with a line length of 100.

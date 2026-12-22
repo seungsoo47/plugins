@@ -248,7 +248,17 @@ class GoogleSignInTizen extends GoogleSignInPlatform {
 
   @override
   Future<AuthenticationResults> authenticate(AuthenticateParameters params) async {
-    final _GoogleSignInTokenDataTizen token = await _signInWithDeviceFlow(_authenticationScopes);
+    _GoogleSignInTokenDataTizen token;
+    try {
+      token = await _signInWithDeviceFlow(_scopesForAuthentication(params.scopeHint));
+    } on GoogleSignInException catch (error) {
+      if (params.scopeHint.isEmpty || !_isInvalidScope(error)) {
+        rethrow;
+      }
+      // NOTE: Device Flow only allows a few scopes, and a hint must not fail the sign-in.
+      // See: https://developers.google.com/identity/protocols/oauth2/limited-input-device#allowedscopes
+      token = await _signInWithDeviceFlow(_authenticationScopes);
+    }
     await _storage.saveToken(token);
     return AuthenticationResults(
       user: _userDataFromIdToken(token.idToken),
@@ -264,10 +274,11 @@ class GoogleSignInTizen extends GoogleSignInPlatform {
     ClientAuthorizationTokensForScopesParameters params,
   ) async {
     final AuthorizationRequestDetails request = params.request;
-    final _GoogleSignInTokenDataTizen? existingToken = await _getValidToken();
-    if (existingToken != null &&
-        _tokenMatchesRequestedUser(existingToken, request) &&
-        existingToken.grantsScopes(request.scopes)) {
+    _GoogleSignInTokenDataTizen? existingToken = await _getValidToken();
+    if (existingToken != null && !_tokenMatchesRequestedUser(existingToken, request)) {
+      existingToken = null;
+    }
+    if (existingToken != null && existingToken.grantsScopes(request.scopes)) {
       return ClientAuthorizationTokenData(accessToken: existingToken.accessToken);
     }
 
@@ -276,7 +287,7 @@ class GoogleSignInTizen extends GoogleSignInPlatform {
     }
 
     final _GoogleSignInTokenDataTizen token = await _signInWithDeviceFlow(
-      _scopesForAuthentication(request.scopes),
+      _scopesForAuthentication(<String>[...?existingToken?.grantedScopes, ...request.scopes]),
     );
     if (!_tokenMatchesRequestedUser(token, request)) {
       throw const GoogleSignInException(
@@ -536,6 +547,11 @@ GoogleSignInException _exceptionFromAuthorizationException(AuthorizationExceptio
     description: error.description ?? error.error,
     details: <String, String?>{'error': error.error, 'uri': error.uri?.toString()},
   );
+}
+
+bool _isInvalidScope(GoogleSignInException exception) {
+  final Object? details = exception.details;
+  return details is Map && details['error'] == 'invalid_scope';
 }
 
 GoogleSignInException _unknownException(Object error) {

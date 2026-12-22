@@ -11,7 +11,7 @@ This package is not an _endorsed_ implementation of `google_sign_in`. Therefore,
 ```yaml
 dependencies:
   google_sign_in: ^7.2.0
-  google_sign_in_tizen: ^0.2.2
+  google_sign_in_tizen: ^0.3.0
 ```
 
 For detailed usage on how to use `google_sign_in`, see https://pub.dev/packages/google_sign_in#usage.
@@ -48,6 +48,8 @@ If you pass `clientId` to `GoogleSignIn.instance.initialize`, it must match the 
 ### Authorizing additional scopes
 
 `GoogleSignInAccount.authorizationClient` can be used to request client authorization tokens on Tizen for scopes allowed by Google OAuth Device Flow. See [Allowed scopes](https://developers.google.com/identity/protocols/oauth2/limited-input-device#allowedscopes) before requesting additional scopes.
+
+To avoid a second Device Flow, pass the scopes your app needs right after sign-in as `scopeHint` to `GoogleSignIn.instance.authenticate`. If Google rejects any hinted scope, the user is signed in without any of them.
 
 Device Flow cannot preselect or force the Google account on the secondary device. If a request is tied to an existing `GoogleSignInAccount` and the user completes the flow with a different account, the request fails with `GoogleSignInExceptionCode.userMismatch`.
 
