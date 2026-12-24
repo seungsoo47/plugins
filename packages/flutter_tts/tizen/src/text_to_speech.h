@@ -40,9 +40,7 @@ class TextToSpeech {
 
   std::string GetDefaultLanguage() { return default_language_; }
 
-  void SetDefaultLanguage(const std::string &language) {
-    default_language_ = language;
-  }
+  bool SetDefaultLanguage(const std::string &language);
 
   void InitializeSupportedLanaguagesAndVoiceType();
 
@@ -57,7 +55,7 @@ class TextToSpeech {
 
   std::optional<std::pair<std::string, std::string>> GetDefaultVoice();
 
-  void SetDefaultVoiceType(const std::string &voice);
+  bool SetDefaultVoice(const std::string &name, const std::string &language);
 
   void ClearDefaultVoiceType() { default_voice_type_ = TTS_VOICE_TYPE_AUTO; }
 

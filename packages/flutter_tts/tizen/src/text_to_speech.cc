@@ -163,7 +163,7 @@ void TextToSpeech::UnregisterCallbacks() {
 }
 
 void TextToSpeech::InitializeSupportedLanaguagesAndVoiceType() {
-  tts_foreach_supported_voices(
+  int ret = tts_foreach_supported_voices(
       tts_,
       [](tts_h tts, const char *language, int32_t voice_type,
          void *user_data) -> bool {
@@ -171,7 +171,9 @@ void TextToSpeech::InitializeSupportedLanaguagesAndVoiceType() {
           return false;
         }
         TextToSpeech *self = static_cast<TextToSpeech *>(user_data);
-        self->supported_lanaguages_.push_back(language);
+        if (!self->IsLanguageAvailable(language)) {
+          self->supported_lanaguages_.push_back(language);
+        }
 
         std::map<std::string, std::string> item;
         item["name"] = GetVoiceName(voice_type);
@@ -184,6 +186,10 @@ void TextToSpeech::InitializeSupportedLanaguagesAndVoiceType() {
         return true;
       },
       this);
+  if (ret != TTS_ERROR_NONE) {
+    LOG_ERROR("tts_foreach_supported_voices failed: %s",
+              get_error_message(ret));
+  }
 }
 
 std::optional<std::pair<std::string, std::string>>
@@ -206,11 +212,35 @@ TextToSpeech::GetDefaultVoice() {
   return default_voice;
 }
 
-void TextToSpeech::SetDefaultVoiceType(const std::string &voice) {
-  int32_t voice_type = GetVoiceType(voice);
-  if (voice_type != -1) {
-    default_voice_type_ = voice_type;
+bool TextToSpeech::SetDefaultLanguage(const std::string &language) {
+  if (!IsLanguageAvailable(language)) {
+    LOG_ERROR("Unsupported language: %s", language.c_str());
+    return false;
   }
+  default_language_ = language;
+  return true;
+}
+
+bool TextToSpeech::SetDefaultVoice(const std::string &name,
+                                   const std::string &language) {
+  int32_t voice_type = GetVoiceType(name);
+  // NOTE: The auto type works with every supported language, but
+  // tts_foreach_supported_voices does not list it.
+  bool is_supported =
+      voice_type == TTS_VOICE_TYPE_AUTO
+          ? IsLanguageAvailable(language)
+          : std::any_of(supported_voice_types_.begin(),
+                        supported_voice_types_.end(), [&](const auto &voice) {
+                          return voice.at("name") == name &&
+                                 voice.at("locale") == language;
+                        });
+  if (voice_type == -1 || !is_supported) {
+    LOG_ERROR("Unsupported voice: %s, %s", name.c_str(), language.c_str());
+    return false;
+  }
+  default_voice_type_ = voice_type;
+  default_language_ = language;
+  return true;
 }
 
 std::optional<int32_t> TextToSpeech::GetMaxSpeechInputLength() {

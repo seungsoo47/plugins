@@ -1,6 +1,9 @@
 ## 1.9.0
 
 * Add `gender` to the voices returned by `getVoices`.
+* Apply the `locale` passed to `setVoice`.
+* Return 0 from `setLanguage` and `setVoice` when the language or voice is not supported.
+* Remove duplicate languages from `getLanguages`.
 
 ## 1.8.0
 

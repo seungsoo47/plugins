@@ -219,9 +219,10 @@ class FlutterTtsTizenPlugin : public flutter::Plugin {
   void OnSetLanguage(const flutter::EncodableValue &arguments) {
     if (std::holds_alternative<std::string>(arguments)) {
       std::string language = std::move(std::get<std::string>(arguments));
-      tts_->SetDefaultLanguage(language);
-      SendResult(flutter::EncodableValue(1));
-      return;
+      if (tts_->SetDefaultLanguage(language)) {
+        SendResult(flutter::EncodableValue(1));
+        return;
+      }
     }
     SendResult(flutter::EncodableValue(0));
   }
@@ -256,9 +257,12 @@ class FlutterTtsTizenPlugin : public flutter::Plugin {
 
       std::string voice_name;
       if (GetValueFromEncodableMap(voice, "name", voice_name)) {
-        tts_->SetDefaultVoiceType(voice_name);
-        SendResult(flutter::EncodableValue(1));
-        return;
+        std::string locale = tts_->GetDefaultLanguage();
+        GetValueFromEncodableMap(voice, "locale", locale);
+        if (tts_->SetDefaultVoice(voice_name, locale)) {
+          SendResult(flutter::EncodableValue(1));
+          return;
+        }
       }
     }
     SendResult(flutter::EncodableValue(0));

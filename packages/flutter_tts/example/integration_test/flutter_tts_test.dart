@@ -31,6 +31,11 @@ void main() {
     expect(languages, isNotEmpty);
   });
 
+  test('getLanguages returns each language once', () async {
+    final languages = (await flutterTts.getLanguages as List).cast<String>();
+    expect(languages.toSet(), hasLength(languages.length));
+  });
+
   test('isLanguageAvailable is true for a supported language', () async {
     final languages = (await flutterTts.getLanguages as List).cast<String>();
     expect(languages, isNotEmpty);
@@ -41,6 +46,11 @@ void main() {
     final languages = (await flutterTts.getLanguages as List).cast<String>();
     expect(languages, isNotEmpty);
     expect(await flutterTts.setLanguage(languages.first), 1);
+  });
+
+  test('setLanguage returns 0 for an unsupported language', () async {
+    expect(await flutterTts.setLanguage('xx_XX'), 0);
+    expect(await flutterTts.speak('Hello, world!'), 1);
   });
 
   test('getVoices returns a non-empty list', () async {
@@ -81,6 +91,39 @@ void main() {
       }),
       1,
     );
+  });
+
+  test('setVoice returns 0 for an unsupported voice', () async {
+    final voices =
+        (await flutterTts.getVoices as List).cast<Map<Object?, Object?>>();
+    final voice = voices.first;
+    expect(
+      await flutterTts.setVoice(<String, String>{
+        'name': 'unsupported',
+        'locale': voice['locale'].toString(),
+      }),
+      0,
+    );
+    expect(
+      await flutterTts.setVoice(<String, String>{
+        'name': voice['name'].toString(),
+        'locale': 'xx_XX',
+      }),
+      0,
+    );
+    expect(await flutterTts.speak('Hello, world!'), 1);
+  });
+
+  test('setVoice accepts auto for a supported language', () async {
+    final languages = (await flutterTts.getLanguages as List).cast<String>();
+    expect(
+      await flutterTts.setVoice(<String, String>{
+        'name': 'auto',
+        'locale': languages.first,
+      }),
+      1,
+    );
+    expect(await flutterTts.speak('Hello, world!'), 1);
   });
 
   test('clearVoice returns 1', () async {
