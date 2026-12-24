@@ -37,13 +37,7 @@ AudioPlayer::AudioPlayer(const std::string &player_id,
 }
 
 AudioPlayer::~AudioPlayer() {
-  if (player_) {
-    player_unset_completed_cb(player_);
-    player_unset_interrupted_cb(player_);
-    player_unset_error_cb(player_);
-    player_destroy(player_);
-    player_ = nullptr;
-  }
+  DestroyPlayer();
   if (timer_id_ != 0) {
     g_source_remove(timer_id_);
     timer_id_ = 0;
@@ -307,6 +301,16 @@ void AudioPlayer::CreatePlayer() {
   }
 }
 
+void AudioPlayer::DestroyPlayer() {
+  if (player_) {
+    player_unset_completed_cb(player_);
+    player_unset_interrupted_cb(player_);
+    player_unset_error_cb(player_);
+    player_destroy(player_);
+    player_ = nullptr;
+  }
+}
+
 void AudioPlayer::PreparePlayer() {
   int ret = player_set_volume(player_, volume_, volume_);
   if (ret != PLAYER_ERROR_NONE) {
@@ -356,13 +360,13 @@ void AudioPlayer::ResetPlayer() {
       break;
     case PLAYER_STATE_IDLE:
       if (preparing_) {
-        // Cancel preparing if it's already preparing.
-        int ret = player_unprepare(player_);
-        if (ret != PLAYER_ERROR_NONE) {
-          throw AudioPlayerError("player_unprepare failed",
-                                 get_error_message(ret));
-        }
-        preparing_ = false;
+        // NOTE: Canceling with player_unprepare() can deliver an error of the
+        // old source later, and leaves the player unusable on some devices.
+        audio_latency_mode_e latency_mode = AUDIO_LATENCY_MODE_MID;
+        player_get_audio_latency_mode(player_, &latency_mode);
+        DestroyPlayer();
+        CreatePlayer();
+        player_set_audio_latency_mode(player_, latency_mode);
       }
       break;
     case PLAYER_STATE_READY:
@@ -580,9 +584,18 @@ void AudioPlayer::OnError(int code, void *data) {
             error_data->generation != error_data->player->generation_) {
           return G_SOURCE_REMOVE;
         }
-        error_data->player->log_listener_(error_data->player->player_id_,
-                                          error_data->message);
+        error_data->player->error_listener_(error_data->player->player_id_,
+                                            "TizenAudioError",
+                                            error_data->message);
         error_data->player->NotifyPendingCompletion();
+        try {
+          if (error_data->player->preparing_ &&
+              error_data->player->GetPlayerState() == PLAYER_STATE_IDLE) {
+            error_data->player->ResetPlayer();
+          }
+        } catch (const AudioPlayerError &error) {
+          error_data->player->OnLog(error.code() + ": " + error.message());
+        }
         return G_SOURCE_REMOVE;
       },
       new ErrorData{self, self->is_alive_, self->generation_,

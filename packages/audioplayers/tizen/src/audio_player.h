@@ -65,6 +65,7 @@ class AudioPlayer {
   enum class PendingAction { kNone, kPlay, kPause };
   // The player state should be none before calling this function.
   void CreatePlayer();
+  void DestroyPlayer();
   // The player state should be idle before calling this function.
   void PreparePlayer();
   void PrepareSource();

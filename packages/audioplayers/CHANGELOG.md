@@ -1,3 +1,8 @@
+## 3.1.11
+
+* Report errors from the native player callback as error events instead of logs.
+* Recreate the player when a source fails to load or is replaced while loading so that it can be used again.
+
 ## 3.1.10
 
 * Fix a crash when disposing players on hot restart.

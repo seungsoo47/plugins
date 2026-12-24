@@ -72,6 +72,21 @@ void main() {
     await player.dispose();
   });
 
+  testWidgets('replace an invalid file source while loading',
+      (WidgetTester tester) async {
+    final player = AudioPlayer();
+
+    for (var i = 0; i < 5; i++) {
+      final invalidSource = player
+          .setSource(invalidAssetTestData.source)
+          .then((_) {}, onError: (Object _) {});
+      await Future<void>.delayed(Duration(milliseconds: i * 30));
+      await player.setSource(wavAsset2TestData.source);
+      await invalidSource;
+    }
+    await player.dispose();
+  });
+
   group('AP events', () {
     late AudioPlayer player;
 
@@ -294,6 +309,41 @@ void main() {
     tearDown(() async {
       await platform.dispose(playerId);
     });
+
+    testWidgets(
+      'Throw PlatformException and recover, when loading invalid file',
+      (tester) async {
+        await expectLater(
+          tester.prepareSource(
+            playerId: playerId,
+            platform: platform,
+            testData: invalidAssetTestData,
+          ),
+          throwsA(
+            isA<PlatformException>()
+                .having((e) => e.code, 'code', 'TizenAudioError'),
+          ),
+        );
+
+        final resumeError = expectLater(
+          platform.getEventStream(playerId),
+          emitsThrough(
+            emitsError(
+              isA<PlatformException>()
+                  .having((e) => e.code, 'code', 'TizenAudioError'),
+            ),
+          ),
+        );
+        await platform.resume(playerId);
+        await resumeError.timeout(_defaultTimeout);
+
+        await tester.prepareSource(
+          playerId: playerId,
+          platform: platform,
+          testData: wavAsset2TestData,
+        );
+      },
+    );
 
     testWidgets('#create and #dispose', (tester) async {
       await platform.dispose(playerId);
