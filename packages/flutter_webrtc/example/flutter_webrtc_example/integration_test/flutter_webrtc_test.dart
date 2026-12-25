@@ -96,6 +96,40 @@ void main() {
       timeout: const Timeout(Duration(seconds: 10)),
     );
 
+    test('ICE transport policy does not carry over', () async {
+      final pc1 = await createPeerConnection({
+        ..._kConfig,
+        'iceTransportPolicy': 'relay',
+      });
+      await pc1.close();
+
+      final pc2 = await createPeerConnection(_kConfig);
+      final candidate = Completer<RTCIceCandidate>();
+      pc2.onIceCandidate = (RTCIceCandidate c) {
+        if (!candidate.isCompleted) {
+          candidate.complete(c);
+        }
+      };
+      await pc2.createDataChannel('data', RTCDataChannelInit());
+      await pc2.setLocalDescription(await pc2.createOffer());
+      expect((await candidate.future).candidate, contains('typ host'));
+      await pc2.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
+    test('ICE servers do not carry over', () async {
+      final pc1 = await createPeerConnection({
+        'iceServers': [
+          {'url': 'invalid.example.com'},
+        ],
+      });
+      await expectLater(pc1.createOffer(), throwsA(isA<String>()));
+      await pc1.close();
+
+      final pc2 = await createPeerConnection(_kConfig);
+      expect((await pc2.createOffer()).type, 'offer');
+      await pc2.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
     test('close is idempotent', () async {
       final pc = await createPeerConnection(_kConfig);
       await pc.close();

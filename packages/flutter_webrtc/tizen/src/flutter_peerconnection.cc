@@ -377,6 +377,7 @@ void FlutterPeerConnection::CreateRTCPeerConnection(
     std::unique_ptr<MethodResultProxy> result) {
   // std::cout << " configuration = " << configurationMap.StringValue() <<
   // std::endl;
+  base_->configuration_ = libwebrtc::RTCConfiguration();
   base_->ParseRTCConfiguration(configurationMap, base_->configuration_);
   // std::cout << " constraints = " << constraintsMap.StringValue() <<
   // std::endl;

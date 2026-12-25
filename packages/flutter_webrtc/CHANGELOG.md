@@ -6,6 +6,7 @@
 * Fix a crash when `RTCPeerConnection.addTrack` is called without a stream or fails.
 * Report unset `maxBitrate`, `minBitrate`, `maxFramerate` and `scalabilityMode` of sender and receiver encodings as `null`, and report their `rid`.
 * Fix `RTCRtpSender.setParameters` overwriting encoding limits with 0 when they were set after the parameters were read, and ignore changes to `ssrc`.
+* Fix `createPeerConnection` carrying over ICE servers and policies from the previous peer connection.
 
 ## 0.2.7
 
