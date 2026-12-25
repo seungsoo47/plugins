@@ -2,6 +2,9 @@
 
 * Report errors from the native player callback as error events instead of logs.
 * Recreate the player when a source fails to load or is replaced while loading so that it can be used again.
+* Report immediate source loading failures as error events.
+* Fix a timeout when setting the same bytes source twice.
+* Fix the previous source being played after a new source fails to load.
 
 ## 3.1.10
 

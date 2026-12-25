@@ -66,6 +66,7 @@ class AudioPlayer {
   // The player state should be none before calling this function.
   void CreatePlayer();
   void DestroyPlayer();
+  void RecreatePlayer();
   // The player state should be idle before calling this function.
   void PreparePlayer();
   void PrepareSource();

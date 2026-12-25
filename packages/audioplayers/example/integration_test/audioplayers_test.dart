@@ -345,6 +345,102 @@ void main() {
       },
     );
 
+    testWidgets(
+      'Emit a single error and recover, when loading a missing file',
+      (tester) async {
+        final errors = <Object>[];
+        final errorSub = platform
+            .getEventStream(playerId)
+            .listen((_) {}, onError: errors.add);
+
+        await expectLater(
+          platform.setSourceUrl(
+            playerId,
+            '/non_existent.wav',
+            isLocal: true,
+          ),
+          throwsA(isA<PlatformException>()),
+        );
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect(errors, [isA<PlatformException>()]);
+        await errorSub.cancel();
+
+        await tester.prepareSource(
+          playerId: playerId,
+          platform: platform,
+          testData: wavAsset2TestData,
+        );
+      },
+    );
+
+    testWidgets('Set same bytes source twice', (tester) async {
+      final bytes = await AudioCache.instance.loadAsBytes(wavAsset2);
+      for (var i = 0; i < 2; i++) {
+        await tester.prepareSource(
+          playerId: playerId,
+          platform: platform,
+          testData: LibSourceTestData(
+            source: BytesSource(bytes),
+            duration: wavAsset2TestData.duration,
+          ),
+        );
+      }
+    });
+
+    testWidgets(
+      'Do not play the previous bytes source, when loading a missing file',
+      (tester) async {
+        await tester.prepareSource(
+          playerId: playerId,
+          platform: platform,
+          testData: LibSourceTestData(
+            source: BytesSource(
+              await AudioCache.instance.loadAsBytes(wavAsset2),
+            ),
+            duration: wavAsset2TestData.duration,
+          ),
+        );
+        await expectLater(
+          tester.prepareSource(
+            playerId: playerId,
+            platform: platform,
+            testData: LibSourceTestData(
+              source: UrlSource('/non_existent.wav'),
+              duration: null,
+            ),
+          ),
+          throwsA(isA<PlatformException>()),
+        );
+        await expectLater(
+          platform.resume(playerId),
+          throwsA(isA<PlatformException>()),
+        );
+      },
+    );
+
+    testWidgets('Throw PlatformException, when loading empty bytes',
+        (tester) async {
+      await tester.prepareSource(
+        playerId: playerId,
+        platform: platform,
+        testData: wavAsset2TestData,
+      );
+      await expectLater(
+        tester.prepareSource(
+          playerId: playerId,
+          platform: platform,
+          testData: LibSourceTestData(
+            source: BytesSource(Uint8List(0)),
+            duration: null,
+          ),
+        ),
+        throwsA(isA<PlatformException>()),
+      );
+      await platform.resume(playerId);
+      await tester.pump(const Duration(seconds: 1));
+      expect(await platform.getDuration(playerId), null);
+    });
+
     testWidgets('#create and #dispose', (tester) async {
       await platform.dispose(playerId);
 

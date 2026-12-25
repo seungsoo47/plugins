@@ -162,6 +162,7 @@ void AudioPlayer::OnLog(const std::string &message) {
 void AudioPlayer::SetUrl(const std::string &url) {
   url_ = url;
   ResetPlayer();
+  audio_data_.clear();
 
   int ret = player_set_uri(player_, url.c_str());
   if (ret != PLAYER_ERROR_NONE) {
@@ -169,23 +170,31 @@ void AudioPlayer::SetUrl(const std::string &url) {
   }
 
   PreparePlayer();
-  audio_data_.clear();
 }
 
 void AudioPlayer::SetDataSource(std::vector<uint8_t> &data) {
-  if (data != audio_data_) {
-    audio_data_.swap(data);
-    ResetPlayer();
-
-    int ret = player_set_memory_buffer(player_, audio_data_.data(),
-                                       audio_data_.size());
-    if (ret != PLAYER_ERROR_NONE) {
-      throw AudioPlayerError("player_set_memory_buffer failed",
-                             get_error_message(ret));
+  if (!data.empty() && data == audio_data_) {
+    if (preparing_) {
+      return;
     }
-
-    PreparePlayer();
+    if (IsSourcePrepared()) {
+      prepared_listener_(player_id_, true);
+      return;
+    }
   }
+
+  ResetPlayer();
+  url_.clear();
+  audio_data_.swap(data);
+
+  int ret =
+      player_set_memory_buffer(player_, audio_data_.data(), audio_data_.size());
+  if (ret != PLAYER_ERROR_NONE) {
+    throw AudioPlayerError("player_set_memory_buffer failed",
+                           get_error_message(ret));
+  }
+
+  PreparePlayer();
 }
 
 void AudioPlayer::SetVolume(double volume) {
@@ -311,6 +320,15 @@ void AudioPlayer::DestroyPlayer() {
   }
 }
 
+void AudioPlayer::RecreatePlayer() {
+  audio_latency_mode_e latency_mode = AUDIO_LATENCY_MODE_MID;
+  player_get_audio_latency_mode(player_, &latency_mode);
+  DestroyPlayer();
+  ++generation_;
+  CreatePlayer();
+  player_set_audio_latency_mode(player_, latency_mode);
+}
+
 void AudioPlayer::PreparePlayer() {
   int ret = player_set_volume(player_, volume_, volume_);
   if (ret != PLAYER_ERROR_NONE) {
@@ -324,6 +342,9 @@ void AudioPlayer::PreparePlayer() {
 
   ret = player_prepare_async(player_, OnPrepared, this);
   if (ret != PLAYER_ERROR_NONE) {
+    // NOTE: Some devices also report this failure through the error callback.
+    // Recreate the player so that it is not reported twice.
+    RecreatePlayer();
     throw AudioPlayerError("player_prepare_async failed",
                            get_error_message(ret));
   }
@@ -362,11 +383,7 @@ void AudioPlayer::ResetPlayer() {
       if (preparing_) {
         // NOTE: Canceling with player_unprepare() can deliver an error of the
         // old source later, and leaves the player unusable on some devices.
-        audio_latency_mode_e latency_mode = AUDIO_LATENCY_MODE_MID;
-        player_get_audio_latency_mode(player_, &latency_mode);
-        DestroyPlayer();
-        CreatePlayer();
-        player_set_audio_latency_mode(player_, latency_mode);
+        RecreatePlayer();
       }
       break;
     case PLAYER_STATE_READY:
@@ -429,7 +446,8 @@ void AudioPlayer::OnPrepared(void *data) {
           player->duration_listener_(player->player_id_, player->GetDuration());
           player->prepared_listener_(player->player_id_, true);
         } catch (const AudioPlayerError &error) {
-          player->log_listener_(player->player_id_, error.code());
+          player->error_listener_(player->player_id_, error.code(),
+                                  error.message());
           return G_SOURCE_REMOVE;
         }
         player_set_playback_rate(player->player_, player->playback_rate_);
