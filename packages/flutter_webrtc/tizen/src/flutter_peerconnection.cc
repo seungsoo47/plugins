@@ -177,16 +177,30 @@ EncodableMap rtpParametersToMap(
        encodings.std_vector()) {
     EncodableMap map;
     map[EncodableValue("active")] = EncodableValue(encoding->active());
-    map[EncodableValue("maxBitrate")] =
-        EncodableValue(encoding->max_bitrate_bps());
-    map[EncodableValue("minBitrate")] =
-        EncodableValue(encoding->min_bitrate_bps());
-    map[EncodableValue("maxFramerate")] =
-        EncodableValue(static_cast<int>(encoding->max_framerate()));
+    const std::string rid = encoding->rid().std_string();
+    if (!rid.empty()) {
+      map[EncodableValue("rid")] = EncodableValue(rid);
+    }
+    // NOTE: libwebrtc returns 0 for a limit that is not set.
+    if (encoding->max_bitrate_bps() != 0) {
+      map[EncodableValue("maxBitrate")] =
+          EncodableValue(encoding->max_bitrate_bps());
+    }
+    if (encoding->min_bitrate_bps() != 0) {
+      map[EncodableValue("minBitrate")] =
+          EncodableValue(encoding->min_bitrate_bps());
+    }
+    if (encoding->max_framerate() != 0) {
+      map[EncodableValue("maxFramerate")] =
+          EncodableValue(static_cast<int>(encoding->max_framerate()));
+    }
     map[EncodableValue("scaleResolutionDownBy")] =
         EncodableValue(encoding->scale_resolution_down_by());
-    map[EncodableValue("scalabilityMode")] =
-        EncodableValue(encoding->scalability_mode().std_string());
+    const std::string scalability_mode =
+        encoding->scalability_mode().std_string();
+    if (!scalability_mode.empty()) {
+      map[EncodableValue("scalabilityMode")] = EncodableValue(scalability_mode);
+    }
     map[EncodableValue("ssrc")] =
         EncodableValue(static_cast<int>(encoding->ssrc()));
     map[EncodableValue("priority")] =
@@ -740,10 +754,7 @@ scoped_refptr<RTCRtpParameters> FlutterPeerConnection::updateRtpParameters(
       if (!value.IsNull()) {
         param->set_rid(GetValue<std::string>(value));
       }
-      value = findEncodableValue(map, "ssrc");
-      if (!value.IsNull() && GetValue<int>(value) != 0) {
-        param->set_ssrc(GetValue<int>(value));
-      }
+      // NOTE: The ssrc is not applied. WebRTC rejects the call if it changes.
       value = findEncodableValue(map, "maxBitrate");
       if (!value.IsNull() && GetValue<int>(value) != param->max_bitrate_bps()) {
         param->set_max_bitrate_bps(GetValue<int>(value));
@@ -1143,7 +1154,7 @@ void FlutterPeerConnection::AddTrack(
       return;
     }
   }
-  result->Success();
+  result_ptr->Error("AddTrack", "AddTrack() failed");
 }
 
 void FlutterPeerConnection::RemoveTrack(

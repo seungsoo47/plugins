@@ -687,7 +687,10 @@ void FlutterWebRTC::HandleMethodCall(
     }
     std::vector<std::string> ids;
     for (EncodableValue value : streamIds) {
-      ids.push_back(GetValue<std::string>(value));
+      // NOTE: Dart sends [null] when addTrack() is called without a stream.
+      if (!value.IsNull()) {
+        ids.push_back(GetValue<std::string>(value));
+      }
     }
 
     AddTrack(pc, track, ids, std::move(result));

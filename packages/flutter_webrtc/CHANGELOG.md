@@ -3,6 +3,9 @@
 * Fix a crash when `facingMode` is given as an object such as `{ideal: ...}`, and accept `exact`/`ideal` forms for audio `deviceId`.
 * Fix a crash when a `mandatory` constraint or an `optional` entry is not a map.
 * Fix `RTCRtpTransceiver.getDirection` throwing `MissingPluginException`, and report the stopped direction as `stopped` instead of `stoped`.
+* Fix a crash when `RTCPeerConnection.addTrack` is called without a stream or fails.
+* Report unset `maxBitrate`, `minBitrate`, `maxFramerate` and `scalabilityMode` of sender and receiver encodings as `null`, and report their `rid`.
+* Fix `RTCRtpSender.setParameters` overwriting encoding limits with 0 when they were set after the parameters were read, and ignore changes to `ssrc`.
 
 ## 0.2.7
 

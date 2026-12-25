@@ -152,6 +152,82 @@ void main() {
       await pc2.close();
     }, timeout: const Timeout(Duration(seconds: 10)));
 
+    test('sender parameters report unset encoding limits as null', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final transceiver = await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendOnly),
+      );
+      final encoding = transceiver.sender.parameters.encodings!.first;
+      expect(encoding.maxBitrate, isNull);
+      expect(encoding.minBitrate, isNull);
+      expect(encoding.maxFramerate, isNull);
+      expect(encoding.scalabilityMode, isNull);
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
+    test('sender parameters report the rid of each encoding', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final transceiver = await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(
+          direction: TransceiverDirection.SendOnly,
+          sendEncodings: [RTCRtpEncoding(rid: 'h'), RTCRtpEncoding(rid: 'l')],
+        ),
+      );
+      final encodings = transceiver.sender.parameters.encodings!;
+      expect(encodings.map((e) => e.rid), ['h', 'l']);
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
+    test('setParameters keeps limits set after parameters were read', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final transceiver = await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(direction: TransceiverDirection.SendOnly),
+      );
+      final oldParameters = transceiver.sender.parameters;
+
+      final sender = (await pc.getSenders()).first;
+      final parameters = sender.parameters;
+      parameters.encodings!.first.maxFramerate = 5;
+      expect(await sender.setParameters(parameters), isTrue);
+
+      oldParameters.encodings!.first.maxBitrate = 123456;
+      expect(await transceiver.sender.setParameters(oldParameters), isTrue);
+
+      final encoding =
+          (await pc.getSenders()).first.parameters.encodings!.first;
+      expect(encoding.maxFramerate, 5);
+      expect(encoding.maxBitrate, 123456);
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
+    test('setParameters ignores ssrc but rejects reordered rids', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final transceiver = await pc.addTransceiver(
+        kind: RTCRtpMediaType.RTCRtpMediaTypeVideo,
+        init: RTCRtpTransceiverInit(
+          direction: TransceiverDirection.SendOnly,
+          sendEncodings: [RTCRtpEncoding(rid: 'h'), RTCRtpEncoding(rid: 'l')],
+        ),
+      );
+      final parameters = transceiver.sender.parameters;
+      parameters.encodings!.first
+        ..ssrc = 1
+        ..maxBitrate = 123456;
+      expect(await transceiver.sender.setParameters(parameters), isTrue);
+
+      final encoding =
+          (await pc.getSenders()).first.parameters.encodings!.first;
+      expect(encoding.ssrc, isNot(1));
+      expect(encoding.maxBitrate, 123456);
+
+      parameters.encodings = parameters.encodings!.reversed.toList();
+      expect(await transceiver.sender.setParameters(parameters), isFalse);
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
     test('getDirection returns the configured direction', () async {
       final pc = await createPeerConnection(_kConfig);
       final transceiver = await pc.addTransceiver(
@@ -226,6 +302,32 @@ void main() {
       },
       timeout: const Timeout(Duration(seconds: 10)),
     );
+
+    test('addTrack succeeds without a stream', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final stream = await navigator.mediaDevices.getUserMedia(
+        <String, dynamic>{'audio': true, 'video': false},
+      );
+      final track = stream.getAudioTracks().first;
+      final sender = await pc.addTrack(track);
+      expect(sender.track!.id, track.id);
+      final offer = await pc.createOffer();
+      expect(offer.sdp, contains('a=msid:- '));
+      await stream.dispose();
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
+
+    test('addTrack throws when the track is already added', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final stream = await navigator.mediaDevices.getUserMedia(
+        <String, dynamic>{'audio': true, 'video': false},
+      );
+      final track = stream.getAudioTracks().first;
+      await pc.addTrack(track, stream);
+      await expectLater(pc.addTrack(track, stream), throwsA(isA<String>()));
+      await stream.dispose();
+      await pc.close();
+    }, timeout: const Timeout(Duration(seconds: 10)));
   });
 
   group('RTCDataChannel', () {
