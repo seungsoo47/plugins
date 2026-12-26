@@ -271,6 +271,22 @@ void main() {
     );
   });
 
+  testWidgets('Throw PlatformException and recover, when seeking out of range',
+      (WidgetTester tester) async {
+    final player = AudioPlayer();
+    await player.setSource(wavAsset2TestData.source);
+
+    await expectLater(
+      player
+          .seek(wavAsset2TestData.duration! + const Duration(minutes: 1))
+          .timeout(const Duration(seconds: 5)),
+      throwsA(isA<PlatformException>()),
+    );
+    await player.seek(const Duration(milliseconds: 100));
+
+    await player.dispose();
+  });
+
   testWidgets('Race condition on play and pause (#1687) with asset source',
       (WidgetTester tester) async {
     final player = AudioPlayer();

@@ -292,7 +292,8 @@ class AudioplayersTizenPlugin : public flutter::Plugin {
       const std::string &method_name = method_call.method_name();
       const auto &event_sink = event_sinks_[player_id];
       if (event_sink &&
-          (method_name == "setSourceUrl" || method_name == "setSourceBytes")) {
+          (method_name == "setSourceUrl" || method_name == "setSourceBytes" ||
+           method_name == "seek")) {
         // NOTE: The app-facing package waits for an event even if the call
         // fails.
         event_sink->Error(error.code(), error.message(),
