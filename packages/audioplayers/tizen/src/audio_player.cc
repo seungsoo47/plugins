@@ -148,6 +148,9 @@ void AudioPlayer::Seek(int32_t position) {
                              get_error_message(ret));
     }
   } else {
+    if (state == PLAYER_STATE_IDLE && !preparing_) {
+      PrepareSource();
+    }
     // Player is unprepared, do seek in prepared callback.
     should_seek_to_ = position;
   }
@@ -602,17 +605,20 @@ void AudioPlayer::OnError(int code, void *data) {
             error_data->generation != error_data->player->generation_) {
           return G_SOURCE_REMOVE;
         }
-        error_data->player->error_listener_(error_data->player->player_id_,
-                                            "TizenAudioError",
-                                            error_data->message);
-        error_data->player->NotifyPendingCompletion();
+        auto *player = error_data->player;
+        player->error_listener_(player->player_id_, "TizenAudioError",
+                                error_data->message);
+        player->NotifyPendingCompletion();
         try {
-          if (error_data->player->preparing_ &&
-              error_data->player->GetPlayerState() == PLAYER_STATE_IDLE) {
-            error_data->player->ResetPlayer();
+          if (player->seeking_ ||
+              (player->preparing_ &&
+               player->GetPlayerState() == PLAYER_STATE_IDLE)) {
+            player->seeking_ = false;
+            player->should_seek_to_ = -1;
+            player->RecreatePlayer();
           }
         } catch (const AudioPlayerError &error) {
-          error_data->player->OnLog(error.code() + ": " + error.message());
+          player->OnLog(error.code() + ": " + error.message());
         }
         return G_SOURCE_REMOVE;
       },

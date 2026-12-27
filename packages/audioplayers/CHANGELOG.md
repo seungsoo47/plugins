@@ -5,6 +5,7 @@
 * Report immediate source loading and seek failures as error events.
 * Fix a timeout when setting the same bytes source twice.
 * Fix the previous source being played after a new source fails to load.
+* Fix the player being unusable after a connection error while seeking.
 
 ## 3.1.10
 

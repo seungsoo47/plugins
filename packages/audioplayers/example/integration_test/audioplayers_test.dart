@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:audioplayers_platform_interface/audioplayers_platform_interface.dart';
@@ -283,6 +284,81 @@ void main() {
       throwsA(isA<PlatformException>()),
     );
     await player.seek(const Duration(milliseconds: 100));
+
+    await player.dispose();
+  });
+
+  testWidgets('Recover when the connection is lost while seeking',
+      (WidgetTester tester) async {
+    // NOTE: Some devices report the error only after about 30 seconds.
+    final seekingTimeout = AudioPlayer.seekingTimeout;
+    AudioPlayer.seekingTimeout = const Duration(minutes: 1);
+    addTearDown(() => AudioPlayer.seekingTimeout = seekingTimeout);
+
+    final bytes =
+        await AudioCache.instance.loadAsBytes('nasa_on_a_mission.mp3');
+    // NOTE: Holding back the data keeps the seek target from being buffered.
+    const heldOffset = 1000000;
+    var connected = true;
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() {
+      connected = false;
+      return server.close(force: true);
+    });
+    server.listen((request) async {
+      final response = request.response;
+      try {
+        if (!connected) {
+          response.statusCode = HttpStatus.internalServerError;
+          await response.close();
+          return;
+        }
+        final range = request.headers.value(HttpHeaders.rangeHeader);
+        var start = 0;
+        if (range != null) {
+          start = int.parse(RegExp(r'\d+').firstMatch(range)!.group(0)!);
+          response.statusCode = HttpStatus.partialContent;
+          response.headers.set(
+            HttpHeaders.contentRangeHeader,
+            'bytes $start-${bytes.length - 1}/${bytes.length}',
+          );
+        }
+        response.headers.contentType = ContentType('audio', 'mpeg');
+        response.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
+        response.contentLength = bytes.length - start;
+        if (start < heldOffset) {
+          response.add(bytes.sublist(start, heldOffset));
+          await response.flush();
+          while (connected) {
+            await Future<void>.delayed(const Duration(milliseconds: 40));
+          }
+        } else {
+          response.add(bytes.sublist(start));
+        }
+        await response.close();
+      } on Exception catch (_) {}
+    });
+
+    final player = AudioPlayer();
+    await player.play(UrlSource('http://127.0.0.1:${server.port}/audio.mp3'));
+
+    connected = false;
+    try {
+      await player.seek(const Duration(seconds: 75));
+    } on PlatformException catch (_) {
+      // NOTE: TV devices may complete the seek instead of reporting an error.
+    }
+    connected = true;
+
+    const position = Duration(seconds: 1);
+    await player.seek(position);
+    await player.resume();
+    await tester.waitFor(
+      () async => expect(
+        await player.getCurrentPosition(),
+        allOf(greaterThan(position), lessThan(const Duration(seconds: 30))),
+      ),
+    );
 
     await player.dispose();
   });
