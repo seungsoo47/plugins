@@ -86,6 +86,7 @@ class WebViewExample extends StatelessWidget {
   `injectCSSFileFromAsset`
 - `getContentHeight`, `getContentWidth`, `getSelectedText`, and
   `isSecureContext`
+- `getZoomScale`, `canScrollVertically`, and `canScrollHorizontally`
 - `CookieManager.deleteAllCookies()`
 
 `InAppWebViewController.getDefaultUserAgent()` returns the user agent that was
@@ -107,7 +108,7 @@ The following capabilities are intentionally out of scope and raise
   `deleteCookie(s)`)
 - Resource interception, custom-scheme loading, downloads, permission and
   geolocation prompts, render-process events, fullscreen, capture state,
-  content-size, and other callbacks not listed above
+  `onContentSizeChanged`, and other callbacks not listed above
 - Multi-step `goBackOrForward`/`canGoBackOrForward`/`goTo`, `isLoading`,
   `getOriginalUrl`, `getSettings`, `reloadFromOrigin`, `pause`/`resume`
 - DevTools, simulated requests, screenshot/PDF/web-archive capture,

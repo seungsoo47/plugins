@@ -719,6 +719,71 @@ document.cookie;
     );
   });
 
+  testWidgets('getZoomScale returns the scale set by zoomBy', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    final double initialScale = (await controller.getZoomScale())!;
+    await controller.zoomBy(zoomFactor: 2);
+    expect(
+      await _waitForCondition(
+        controller.getZoomScale,
+        (Object? value) => value == initialScale * 2,
+      ),
+      initialScale * 2,
+    );
+  });
+
+  testWidgets('canScroll methods reflect the overflow of the page', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+    expect(await controller.canScrollVertically(), isTrue);
+    expect(await controller.canScrollHorizontally(), isTrue);
+
+    await controller.injectCSSCode(
+      source: '#page { min-width: 0; width: 100px; }',
+    );
+    expect(await controller.canScrollVertically(), isTrue);
+    expect(await controller.canScrollHorizontally(), isFalse);
+
+    await controller.injectCSSCode(
+      source: '#page { min-height: 0; height: 100px; }',
+    );
+    expect(await controller.canScrollVertically(), isFalse);
+
+    await controller.zoomBy(zoomFactor: 2);
+    expect(
+      await _waitForCondition(
+        controller.canScrollVertically,
+        (Object? value) => value == true,
+      ),
+      isTrue,
+    );
+    expect(await controller.canScrollHorizontally(), isTrue);
+  });
+
+  testWidgets('canScroll methods work on a page without a doctype', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await controller.loadData(
+      data: _fixtureHtml.replaceFirst('<!doctype html>', ''),
+    );
+    await _waitForFixtureDocument(controller);
+    expect(await controller.canScrollVertically(), isTrue);
+    expect(await controller.canScrollHorizontally(), isTrue);
+
+    await controller.injectCSSCode(
+      source: '#page { min-width: 0; min-height: 0; height: 100px; }',
+    );
+    expect(await controller.canScrollVertically(), isFalse);
+    expect(await controller.canScrollHorizontally(), isFalse);
+  });
+
   testWidgets('zoomBy triggers onZoomScaleChanged', (
     WidgetTester tester,
   ) async {

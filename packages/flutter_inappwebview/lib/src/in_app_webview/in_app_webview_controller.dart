@@ -813,6 +813,12 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
   }
 
   @override
+  Future<double?> getZoomScale() async {
+    final Map<String, dynamic> args = <String, dynamic>{};
+    return await channel?.invokeMethod<double?>('getZoomScale', args);
+  }
+
+  @override
   @Deprecated('Use getZoomScale instead')
   Future<double?> getScale() async {
     return getZoomScale();
@@ -1025,14 +1031,28 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
     return false;
   }
 
+  Future<bool> _overflowsViewport(String dimension) async {
+    return await evaluateJavascript(
+          source:
+              '''
+(function() {
+  var element = document.scrollingElement || document.documentElement;
+  return element.scroll$dimension * window.visualViewport.scale >
+      element.client$dimension;
+})();
+''',
+        ) ==
+        true;
+  }
+
   @override
   Future<bool> canScrollVertically() async {
-    _unsupported('canScrollVertically');
+    return _overflowsViewport('Height');
   }
 
   @override
   Future<bool> canScrollHorizontally() async {
-    _unsupported('canScrollHorizontally');
+    return _overflowsViewport('Width');
   }
 
   @override

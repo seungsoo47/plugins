@@ -814,6 +814,8 @@ void WebView::HandleWebViewMethodCall(const FlMethodCall& method_call,
     webview_channel_->InvokeMethod(
         "onZoomScaleChanged", std::make_unique<flutter::EncodableValue>(args));
     result->Success();
+  } else if (method_name == "getZoomScale") {
+    result->Success(flutter::EncodableValue(backend_->GetScale()));
   } else if (method_name == "setSettings") {
     flutter::EncodableMap settings;
     if (GetValueFromEncodableMap(arguments, "settings", &settings)) {
