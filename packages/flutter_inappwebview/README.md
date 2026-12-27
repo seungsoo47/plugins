@@ -82,6 +82,10 @@ class WebViewExample extends StatelessWidget {
   `userAgent`, `transparentBackground`, and `useShouldOverrideUrlLoading`
 - `clearCache`, `clearAllCache`, `getDefaultUserAgent`, `handlesURLScheme`
 - `getHtml`, `getMetaTags`, and `getMetaThemeColor`
+- `injectJavascriptFileFromAsset`, `injectCSSCode`, `injectCSSFileFromUrl`, and
+  `injectCSSFileFromAsset`
+- `getContentHeight`, `getContentWidth`, `getSelectedText`, and
+  `isSecureContext`
 - `CookieManager.deleteAllCookies()`
 
 `InAppWebViewController.getDefaultUserAgent()` returns the user agent that was
@@ -106,5 +110,6 @@ The following capabilities are intentionally out of scope and raise
   content-size, and other callbacks not listed above
 - Multi-step `goBackOrForward`/`canGoBackOrForward`/`goTo`, `isLoading`,
   `getOriginalUrl`, `getSettings`, `reloadFromOrigin`, `pause`/`resume`
-- DevTools, simulated requests, screenshot/PDF/web-archive capture, JS/CSS
-  injection, service worker / proxy / tracing / path-handler controllers
+- DevTools, simulated requests, screenshot/PDF/web-archive capture,
+  `injectJavascriptFileFromUrl`, service worker / proxy / tracing /
+  path-handler controllers

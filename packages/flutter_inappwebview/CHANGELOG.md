@@ -1,6 +1,8 @@
 ## 0.4.0
 
 - Add support for `getHtml`, `getMetaTags`, and `getMetaThemeColor`.
+- Add support for `injectJavascriptFileFromAsset`, `injectCSSCode`, `injectCSSFileFromUrl`, and `injectCSSFileFromAsset`.
+- Add support for `getContentHeight`, `getContentWidth`, `getSelectedText`, and `isSecureContext`.
 
 ## 0.3.2
 

@@ -575,12 +575,22 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
   Future<dynamic> injectJavascriptFileFromAsset({
     required String assetFilePath,
   }) async {
-    _unsupported('injectJavascriptFileFromAsset');
+    final String source = await rootBundle.loadString(assetFilePath);
+    return evaluateJavascript(source: source);
   }
 
   @override
   Future<void> injectCSSCode({required String source}) async {
-    _unsupported('injectCSSCode');
+    await evaluateJavascript(
+      source:
+          '''
+(function(d) {
+  var style = d.createElement('style');
+  style.innerHTML = ${json.encode(source)};
+  if (d.head != null) { d.head.appendChild(style); }
+})(document);
+''',
+    );
   }
 
   @override
@@ -588,12 +598,38 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
     required WebUri urlFile,
     CSSLinkHtmlTagAttributes? cssLinkHtmlTagAttributes,
   }) async {
-    _unsupported('injectCSSFileFromUrl');
+    assert(urlFile.toString().isNotEmpty);
+    final CSSLinkHtmlTagAttributes? attributes = cssLinkHtmlTagAttributes;
+    final Map<String, dynamic> linkProperties = <String, dynamic>{
+      'rel': (attributes?.alternate ?? false)
+          ? 'alternate stylesheet'
+          : 'stylesheet',
+      'type': 'text/css',
+      'id': ?attributes?.id,
+      'media': ?attributes?.media,
+      'crossOrigin': ?attributes?.crossOrigin?.toNativeValue(),
+      'integrity': ?attributes?.integrity,
+      'referrerPolicy': ?attributes?.referrerPolicy?.toNativeValue(),
+      if (attributes?.disabled ?? false) 'disabled': true,
+      'title': ?attributes?.title,
+      'href': urlFile.toString(),
+    };
+    await evaluateJavascript(
+      source:
+          '''
+(function(d) {
+  var link = d.createElement('link');
+  Object.assign(link, ${json.encode(linkProperties)});
+  if (d.head != null) { d.head.appendChild(link); }
+})(document);
+''',
+    );
   }
 
   @override
   Future<void> injectCSSFileFromAsset({required String assetFilePath}) async {
-    _unsupported('injectCSSFileFromAsset');
+    final String source = await rootBundle.loadString(assetFilePath);
+    await injectCSSCode(source: source);
   }
 
   @override
@@ -745,12 +781,18 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<int?> getContentHeight() async {
-    _unsupported('getContentHeight');
+    final dynamic height = await evaluateJavascript(
+      source: 'document.documentElement.scrollHeight;',
+    );
+    return height is num ? height.toInt() : null;
   }
 
   @override
   Future<int?> getContentWidth() async {
-    _unsupported('getContentWidth');
+    final dynamic width = await evaluateJavascript(
+      source: 'document.documentElement.scrollWidth;',
+    );
+    return width is num ? width.toInt() : null;
   }
 
   @override
@@ -778,7 +820,12 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<String?> getSelectedText() async {
-    _unsupported('getSelectedText');
+    // NOTE: The text is wrapped in a list because evaluateJavascript would
+    // decode a bare string such as "123" into a number.
+    final dynamic selection = await evaluateJavascript(
+      source: '[window.getSelection().toString()];',
+    );
+    return selection is List ? selection.first as String : null;
   }
 
   @override
@@ -950,7 +997,7 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<bool> isSecureContext() async {
-    _unsupported('isSecureContext');
+    return await evaluateJavascript(source: 'window.isSecureContext;') == true;
   }
 
   @override

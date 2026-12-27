@@ -50,6 +50,7 @@ void main() {
   late String blockedUrl;
   late String echoPostUrl;
   late String slowUrl;
+  late String styleUrl;
 
   setUpAll(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -69,6 +70,10 @@ void main() {
           case '/slow':
             await Future<void>.delayed(const Duration(seconds: 5));
             request.response.write(_htmlPage('Slow page'));
+          case '/style.css':
+            request.response.headers.contentType = ContentType('text', 'css');
+            request.response.headers.set('Access-Control-Allow-Origin', '*');
+            request.response.write('h1 { color: rgb(7, 8, 9); }');
           case '/favicon.ico':
             request.response.statusCode = HttpStatus.notFound;
           default:
@@ -83,6 +88,7 @@ void main() {
     blockedUrl = '$baseUrl/blocked';
     echoPostUrl = '$baseUrl/echo-post';
     slowUrl = '$baseUrl/slow';
+    styleUrl = '$baseUrl/style.css';
   });
 
   tearDownAll(() => server.close(force: true));
@@ -240,6 +246,132 @@ void main() {
     expect(description.attrs!.first.value, 'meta');
 
     expect(await controller.getMetaThemeColor(), const Color(0xff123456));
+  });
+
+  testWidgets('injectJavascriptFileFromAsset runs the script', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    expect(
+      await controller.injectJavascriptFileFromAsset(
+        assetFilePath: 'assets/test_assets/inject_test.js',
+      ),
+      'asset',
+    );
+    expect(
+      await controller.evaluateJavascript(
+        source: 'document.body.dataset.injected',
+      ),
+      'asset',
+    );
+  });
+
+  testWidgets('CSS injection applies styles to the page', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    Future<Object?> headingStyle(String property) async =>
+        controller.evaluateJavascript(
+          source:
+              "getComputedStyle(document.querySelector('h1'))"
+              ".getPropertyValue('$property')",
+        );
+
+    await controller.injectCSSCode(
+      source: 'h1 {\n  color: rgb(1, 2, 3);\n  font-family: "It\'s";\n}',
+    );
+    expect(await headingStyle('color'), 'rgb(1, 2, 3)');
+    expect(await headingStyle('font-family'), contains("It's"));
+
+    await controller.injectCSSFileFromAsset(
+      assetFilePath: 'assets/test_assets/inject_test.css',
+    );
+    expect(await headingStyle('color'), 'rgb(4, 5, 6)');
+
+    await controller.injectCSSFileFromUrl(
+      urlFile: WebUri(styleUrl),
+      cssLinkHtmlTagAttributes: CSSLinkHtmlTagAttributes(
+        id: "injected'link",
+        media: 'all',
+        crossOrigin: CrossOrigin.ANONYMOUS,
+        referrerPolicy: ReferrerPolicy.NO_REFERRER,
+      ),
+    );
+    expect(
+      await _waitForCondition(
+        () => headingStyle('color'),
+        (Object? value) => value == 'rgb(7, 8, 9)',
+      ),
+      'rgb(7, 8, 9)',
+    );
+    expect(
+      await controller.evaluateJavascript(
+        source: '''
+(function() {
+  var link = document.getElementById("injected'link");
+  return [link.rel, link.media, link.crossOrigin, link.referrerPolicy];
+})();
+''',
+      ),
+      <String>['stylesheet', 'all', 'anonymous', 'no-referrer'],
+    );
+  });
+
+  testWidgets('getContentWidth and getContentHeight return the page size', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    await controller.injectCSSCode(source: '#page { height: 3000px; }');
+
+    expect(await controller.getContentWidth(), inInclusiveRange(2200, 2999));
+    expect(await controller.getContentHeight(), greaterThanOrEqualTo(3000));
+  });
+
+  testWidgets('getSelectedText returns the selection as text', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+    expect(await controller.getSelectedText(), isEmpty);
+
+    await controller.evaluateJavascript(
+      source: '''
+var heading = document.querySelector('h1');
+heading.textContent = '123';
+window.getSelection().selectAllChildren(heading);
+''',
+    );
+    expect(await controller.getSelectedText(), '123');
+  });
+
+  testWidgets('isSecureContext reflects the page origin', (
+    WidgetTester tester,
+  ) async {
+    final Completer<void> loaded = Completer<void>();
+    final InAppWebViewController controller = await _pumpWebView(
+      tester,
+      initialUrl: firstUrl,
+      onLoadStop: (_, _) {
+        if (!loaded.isCompleted) {
+          loaded.complete();
+        }
+      },
+    );
+    await loaded.future.timeout(const Duration(seconds: 10));
+    expect(await controller.isSecureContext(), isTrue);
+
+    await controller.loadData(
+      data: _fixtureHtml,
+      baseUrl: WebUri('http://example.com/'),
+    );
+    await _waitForFixtureDocument(controller);
+    expect(await controller.isSecureContext(), isFalse);
   });
 
   testWidgets('JavaScript dialog callbacks control responses', (
