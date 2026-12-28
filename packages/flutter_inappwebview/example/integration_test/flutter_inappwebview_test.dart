@@ -51,6 +51,7 @@ void main() {
   late String echoPostUrl;
   late String slowUrl;
   late String styleUrl;
+  late String iconsUrl;
 
   setUpAll(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -75,6 +76,47 @@ void main() {
             request.response.headers.set('Access-Control-Allow-Origin', '*');
             request.response.write('h1 { color: rgb(7, 8, 9); }');
           case '/favicon.ico':
+            request.response.headers.contentType = ContentType(
+              'image',
+              'x-icon',
+            );
+          case '/icons/page':
+            request.response.write('''
+<!doctype html>
+<html>
+  <head>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="icon" href="/page.png" sizes="16x16 32x32">
+    <link rel="apple-touch-icon" href="touch.png">
+    <link rel="manifest" href="site.webmanifest">
+  </head>
+</html>
+''');
+          case '/icons/site.webmanifest':
+            request.response.headers.contentType = ContentType(
+              'application',
+              'manifest+json',
+            );
+            request.response.write(
+              '{"icons": [{"src": "app-192x192.png", "sizes": "192x192"}, '
+              '{"src": "/any.svg", "sizes": "any"}]}',
+            );
+          case '/icons/data-urls':
+            request.response.write('''
+<!doctype html>
+<html>
+  <head>
+    <link rel="icon" href="data:image/svg+xml;utf8,<svg/>">
+    <link rel="manifest" href="data:application/json,{}">
+  </head>
+</html>
+''');
+          case '/manifest.json':
+            request.response.headers.contentType = ContentType.json;
+            request.response.write(
+              '{"icons": [{"src": "http://host:invalid/"}, {"src": "ok.png"}]}',
+            );
+          case '/page.png' || '/icons/touch.png' || '/ok.png':
             request.response.statusCode = HttpStatus.notFound;
           default:
             fail('unexpected request: ${request.method} ${request.uri}');
@@ -89,6 +131,7 @@ void main() {
     echoPostUrl = '$baseUrl/echo-post';
     slowUrl = '$baseUrl/slow';
     styleUrl = '$baseUrl/style.css';
+    iconsUrl = '$baseUrl/icons/page';
   });
 
   tearDownAll(() => server.close(force: true));
@@ -246,6 +289,40 @@ void main() {
     expect(description.attrs!.first.value, 'meta');
 
     expect(await controller.getMetaThemeColor(), const Color(0xff123456));
+  });
+
+  testWidgets('getFavicons returns link, favicon.ico, and manifest icons', (
+    WidgetTester tester,
+  ) async {
+    final Uri page = Uri.parse(iconsUrl);
+    expect(await _loadAndGetFavicons(tester, iconsUrl), <_Icon>[
+      ('${page.resolve('/page.png')}', 'icon', 16, 16),
+      ('${page.resolve('/page.png')}', 'icon', 32, 32),
+      ('${page.resolve('touch.png')}', 'apple-touch-icon', null, null),
+      ('${page.resolve('/favicon.ico')}', 'shortcut icon', null, null),
+      ('${page.resolve('app-192x192.png')}', 'app', 192, 192),
+      ('${page.resolve('/any.svg')}', 'any', null, null),
+    ]);
+  });
+
+  testWidgets('getFavicons keeps other icons when a manifest is unreadable', (
+    WidgetTester tester,
+  ) async {
+    final Uri page = Uri.parse(iconsUrl).resolve('data-urls');
+    final List<_Icon> icons = await _loadAndGetFavicons(tester, '$page');
+    expect(icons, hasLength(2));
+    expect(icons.first.$1, startsWith('data:image/svg+xml'));
+    expect(icons.last.$1, '${page.resolve('/favicon.ico')}');
+  });
+
+  testWidgets('getFavicons skips invalid icons in the default manifest', (
+    WidgetTester tester,
+  ) async {
+    final Uri page = Uri.parse(firstUrl);
+    expect(await _loadAndGetFavicons(tester, firstUrl), <_Icon>[
+      ('${page.resolve('/favicon.ico')}', 'shortcut icon', null, null),
+      ('${page.resolve('/ok.png')}', null, null, null),
+    ]);
   });
 
   testWidgets('injectJavascriptFileFromAsset runs the script', (
@@ -875,6 +952,26 @@ document.cookie;
       'Fixture Page',
     );
   });
+}
+
+typedef _Icon = (String url, String? rel, int? width, int? height);
+
+Future<List<_Icon>> _loadAndGetFavicons(WidgetTester tester, String url) async {
+  final Completer<void> loaded = Completer<void>();
+  final InAppWebViewController controller = await _pumpWebView(
+    tester,
+    onLoadStop: (InAppWebViewController controller, WebUri? loadedUrl) {
+      if (loadedUrl.toString() == url && !loaded.isCompleted) {
+        loaded.complete();
+      }
+    },
+  );
+  await controller.loadUrl(urlRequest: URLRequest(url: WebUri(url)));
+  await loaded.future.timeout(const Duration(seconds: 20));
+  return <_Icon>[
+    for (final Favicon icon in await controller.getFavicons())
+      (icon.url.toString(), icon.rel, icon.width, icon.height),
+  ];
 }
 
 Future<InAppWebViewController> _pumpWebView(

@@ -4,6 +4,7 @@
 - Add support for `injectJavascriptFileFromAsset`, `injectCSSCode`, `injectCSSFileFromUrl`, and `injectCSSFileFromAsset`.
 - Add support for `getContentHeight`, `getContentWidth`, `getSelectedText`, and `isSecureContext`.
 - Add support for `getZoomScale`, `canScrollVertically`, and `canScrollHorizontally`.
+- Add support for `getFavicons`.
 
 ## 0.3.2
 

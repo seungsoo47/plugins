@@ -81,7 +81,7 @@ class WebViewExample extends StatelessWidget {
 - A subset of `InAppWebViewSettings`: `javaScriptEnabled`, `supportZoom`,
   `userAgent`, `transparentBackground`, and `useShouldOverrideUrlLoading`
 - `clearCache`, `clearAllCache`, `getDefaultUserAgent`, `handlesURLScheme`
-- `getHtml`, `getMetaTags`, and `getMetaThemeColor`
+- `getHtml`, `getFavicons`, `getMetaTags`, and `getMetaThemeColor`
 - `injectJavascriptFileFromAsset`, `injectCSSCode`, `injectCSSFileFromUrl`, and
   `injectCSSFileFromAsset`
 - `getContentHeight`, `getContentWidth`, `getSelectedText`, and

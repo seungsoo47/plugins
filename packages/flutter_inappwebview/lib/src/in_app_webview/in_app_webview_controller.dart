@@ -5,6 +5,7 @@
 // ignore_for_file: avoid_dynamic_calls
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -395,7 +396,134 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<List<Favicon>> getFavicons() async {
-    _unsupported('getFavicons');
+    final WebUri? pageUrl = await getUrl();
+    final dynamic links = await evaluateJavascript(
+      source: '''
+(function() {
+  var links = [];
+  var linkNodes = document.getElementsByTagName('link');
+  for (var i = 0; i < linkNodes.length; i++) {
+    var linkNode = linkNodes[i];
+    var isManifest = linkNode.rel === 'manifest';
+    if (linkNode.href && (isManifest || linkNode.rel.indexOf('icon') >= 0)) {
+      links.push(
+        {
+          rel: linkNode.rel,
+          href: linkNode.href,
+          sizes: isManifest ? null : linkNode.sizes.value
+        }
+      );
+    }
+  }
+  return links;
+})();
+''',
+    );
+    if (pageUrl == null || links is! List) {
+      return <Favicon>[];
+    }
+
+    final List<Favicon> favicons = <Favicon>[];
+    String? manifestHref;
+    for (final dynamic link in links) {
+      if (link['rel'] == 'manifest') {
+        manifestHref = link['href'];
+      } else {
+        favicons.addAll(
+          _createFavicons(WebUri(link['href']), link['rel'], link['sizes']),
+        );
+      }
+    }
+
+    if (!pageUrl.isScheme('http') && !pageUrl.isScheme('https')) {
+      return favicons;
+    }
+
+    final HttpClient client = HttpClient();
+    try {
+      final Uri faviconUrl = pageUrl.resolve('/favicon.ico');
+      if (await _urlExists(client, faviconUrl)) {
+        favicons.add(
+          Favicon(url: WebUri.uri(faviconUrl), rel: 'shortcut icon'),
+        );
+      }
+      favicons.addAll(
+        await _getManifestFavicons(
+          client,
+          WebUri(manifestHref ?? pageUrl.resolve('/manifest.json').toString()),
+        ),
+      );
+    } finally {
+      client.close(force: true);
+    }
+    return favicons;
+  }
+
+  Future<bool> _urlExists(HttpClient client, Uri url) async {
+    try {
+      final HttpClientRequest request = await client.headUrl(url);
+      final HttpClientResponse response = await request.close();
+      return response.statusCode == HttpStatus.ok;
+    } on Object catch (error) {
+      debugPrint('Failed to request $url: $error');
+      return false;
+    }
+  }
+
+  Future<List<Favicon>> _getManifestFavicons(
+    HttpClient client,
+    Uri manifestUrl,
+  ) async {
+    try {
+      final HttpClientRequest request = await client.getUrl(manifestUrl);
+      final HttpClientResponse response = await request.close();
+      final String? mimeType = response.headers.contentType?.mimeType;
+      if (response.statusCode != HttpStatus.ok ||
+          (mimeType != 'application/json' &&
+              mimeType != 'application/manifest+json')) {
+        return <Favicon>[];
+      }
+      final dynamic manifest = json.decode(
+        await utf8.decoder.bind(response).join(),
+      );
+      final dynamic icons = manifest is Map ? manifest['icons'] : null;
+      final List<Favicon> favicons = <Favicon>[];
+      for (final dynamic icon in icons is List ? icons : <dynamic>[]) {
+        if (icon case {
+          'src': final String src,
+        } when Uri.tryParse(src) != null) {
+          final WebUri url = WebUri.uri(manifestUrl.resolve(src));
+          final dynamic sizes = icon['sizes'];
+          favicons.addAll(
+            sizes is String
+                ? _createFavicons(url, _manifestIconRel(url, sizes), sizes)
+                : _createFavicons(url, null, null),
+          );
+        }
+      }
+      return favicons;
+    } on Object catch (error) {
+      debugPrint('Failed to read $manifestUrl: $error');
+    }
+    return <Favicon>[];
+  }
+
+  String _manifestIconRel(Uri url, String sizes) =>
+      url.path.split('/').last.replaceFirst('-$sizes', '').split('.').first;
+
+  List<Favicon> _createFavicons(WebUri url, String? rel, String? sizes) {
+    final List<Favicon> favicons = <Favicon>[
+      for (final RegExpMatch size in RegExp(
+        r'(\d+)[xX](\d+)',
+      ).allMatches(sizes ?? ''))
+        Favicon(
+          url: url,
+          rel: rel,
+          width: int.tryParse(size[1]!),
+          height: int.tryParse(size[2]!),
+        ),
+    ];
+    return favicons.isEmpty ? <Favicon>[Favicon(url: url, rel: rel)] : favicons;
   }
 
   @override
