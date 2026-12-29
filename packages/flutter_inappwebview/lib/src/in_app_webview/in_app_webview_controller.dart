@@ -661,7 +661,8 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
 
   @override
   Future<bool> isLoading() async {
-    _unsupported('isLoading');
+    final Map<String, dynamic> args = <String, dynamic>{};
+    return await channel?.invokeMethod<bool>('isLoading', args) ?? false;
   }
 
   @override

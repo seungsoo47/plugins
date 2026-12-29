@@ -374,11 +374,13 @@ void WebView::StopNavigation() {
 
 bool WebView::NavigateProgrammatically(
     const std::function<bool()>& backend_call) {
+  const bool was_finished = load_finished_;
   is_programmatic_navigation_ = true;
   load_finished_ = false;
   const bool started = backend_call();
   if (!started) {
     is_programmatic_navigation_ = false;
+    load_finished_ = was_finished;
   }
   return started;
 }
@@ -712,6 +714,8 @@ void WebView::HandleWebViewMethodCall(const FlMethodCall& method_call,
   } else if (method_name == "getProgress") {
     result->Success(flutter::EncodableValue(
         load_finished_ ? 100 : backend_->GetProgress()));
+  } else if (method_name == "isLoading") {
+    result->Success(flutter::EncodableValue(!load_finished_));
   } else if (method_name == "stopLoading") {
     backend_->Stop();
     result->Success();
@@ -907,9 +911,7 @@ void WebView::OnLoadFinished(const std::string& url) {
 }
 
 void WebView::OnProgress(int32_t progress) {
-  if (progress < 100) {
-    load_finished_ = false;
-  }
+  load_finished_ = progress >= 100;
   flutter::EncodableMap args = {
       {flutter::EncodableValue("progress"), flutter::EncodableValue(progress)}};
   webview_channel_->InvokeMethod(
@@ -918,6 +920,7 @@ void WebView::OnProgress(int32_t progress) {
 
 void WebView::OnLoadError(int32_t error_code, const std::string& description,
                           const std::string& failing_url) {
+  load_finished_ = true;
   is_programmatic_navigation_ = false;
   target_scroll_x_ = -1;
   target_scroll_y_ = -1;

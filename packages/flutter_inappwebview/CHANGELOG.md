@@ -5,6 +5,7 @@
 - Add support for `getContentHeight`, `getContentWidth`, `getSelectedText`, and `isSecureContext`.
 - Add support for `getZoomScale`, `canScrollVertically`, and `canScrollHorizontally`.
 - Add support for `getFavicons`.
+- Add support for `isLoading`.
 
 ## 0.3.2
 

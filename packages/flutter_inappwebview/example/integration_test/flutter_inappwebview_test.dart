@@ -787,6 +787,62 @@ document.cookie;
     await expectLater(slowLoad, throwsA(isA<TimeoutException>()));
   });
 
+  testWidgets('isLoading is true only while a page is loading', (
+    WidgetTester tester,
+  ) async {
+    final StreamController<String> loadStops =
+        StreamController<String>.broadcast();
+    addTearDown(loadStops.close);
+
+    final InAppWebViewController controller = await _pumpWebView(
+      tester,
+      initialUrl: firstUrl,
+      onLoadStop: (_, WebUri? url) => loadStops.add(url.toString()),
+    );
+    await _waitForValue(loadStops.stream, firstUrl);
+    expect(await controller.isLoading(), isFalse);
+
+    // No load starts because there is no page to go forward to.
+    await controller.goForward();
+    expect(await controller.isLoading(), isFalse);
+
+    Future<Object?> waitForLoading(bool expected) => _waitForCondition(
+      controller.isLoading,
+      (Object? value) => value == expected,
+      timeout: const Duration(seconds: 3),
+    );
+
+    final Future<String> slowStop = _waitForValue(loadStops.stream, slowUrl);
+    await controller.loadUrl(urlRequest: URLRequest(url: WebUri(slowUrl)));
+    expect(await waitForLoading(true), isTrue);
+    await slowStop;
+    expect(await controller.isLoading(), isFalse);
+
+    await controller.evaluateJavascript(source: "location.href = '$slowUrl';");
+    expect(await waitForLoading(true), isTrue);
+    await controller.stopLoading();
+    expect(await waitForLoading(false), isFalse);
+  });
+
+  testWidgets('isLoading is false when a load error is reported', (
+    WidgetTester tester,
+  ) async {
+    final Completer<bool> isLoading = Completer<bool>();
+    await _pumpWebView(
+      tester,
+      initialUrl: 'http://this-domain-does-not-exist.invalid/',
+      onReceivedError: (InAppWebViewController controller, _, _) {
+        if (!isLoading.isCompleted) {
+          isLoading.complete(controller.isLoading());
+        }
+      },
+    );
+    expect(
+      await isLoading.future.timeout(const Duration(seconds: 10)),
+      isFalse,
+    );
+  });
+
   testWidgets('clearAllCache completes without throwing', (
     WidgetTester tester,
   ) async {
