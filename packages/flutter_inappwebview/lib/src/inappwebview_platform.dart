@@ -7,6 +7,7 @@ import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_pla
 import 'cookie_manager.dart';
 import 'in_app_webview/in_app_webview.dart';
 import 'in_app_webview/in_app_webview_controller.dart';
+import 'web_storage/web_storage.dart';
 
 /// Implementation of [InAppWebViewPlatform] using the Tizen WebView API.
 ///
@@ -48,5 +49,26 @@ class TizenInAppWebViewPlatform extends InAppWebViewPlatform {
     PlatformInAppWebViewWidgetCreationParams params,
   ) {
     return TizenInAppWebViewWidget(params);
+  }
+
+  @override
+  TizenWebStorage createPlatformWebStorage(
+    PlatformWebStorageCreationParams params,
+  ) {
+    return TizenWebStorage(params);
+  }
+
+  @override
+  TizenLocalStorage createPlatformLocalStorage(
+    PlatformLocalStorageCreationParams params,
+  ) {
+    return TizenLocalStorage(params);
+  }
+
+  @override
+  TizenSessionStorage createPlatformSessionStorage(
+    PlatformSessionStorageCreationParams params,
+  ) {
+    return TizenSessionStorage(params);
   }
 }

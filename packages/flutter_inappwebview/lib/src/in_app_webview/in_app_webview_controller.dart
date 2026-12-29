@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview_platform_interface/flutter_inappwebview_platform_interface.dart';
 
+import '../web_storage/web_storage.dart';
 import '_static_channel.dart';
 
 /// Object specifying creation parameters for creating a [TizenInAppWebViewController].
@@ -143,6 +144,29 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
   static const MethodChannel _staticChannel = IN_APP_WEBVIEW_STATIC_CHANNEL;
 
   dynamic _controllerFromPlatform;
+
+  @override
+  late final TizenWebStorage webStorage = _createWebStorage();
+
+  TizenWebStorage _createWebStorage() {
+    PlatformStorageCreationParams storageParams(WebStorageType type) =>
+        PlatformStorageCreationParams(controller: this, webStorageType: type);
+
+    return TizenWebStorage(
+      PlatformWebStorageCreationParams(
+        localStorage: TizenLocalStorage(
+          PlatformLocalStorageCreationParams(
+            storageParams(WebStorageType.LOCAL_STORAGE),
+          ),
+        ),
+        sessionStorage: TizenSessionStorage(
+          PlatformSessionStorageCreationParams(
+            storageParams(WebStorageType.SESSION_STORAGE),
+          ),
+        ),
+      ),
+    );
+  }
 
   static final TizenInAppWebViewController _staticValue =
       TizenInAppWebViewController(

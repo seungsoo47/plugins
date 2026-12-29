@@ -5,3 +5,4 @@
 export 'cookie_manager.dart' hide InternalCookieManager;
 export 'in_app_webview/main.dart';
 export 'inappwebview_platform.dart';
+export 'web_storage/web_storage.dart';

@@ -843,6 +843,54 @@ document.cookie;
     );
   });
 
+  testWidgets('webStorage reads and writes storage items', (
+    WidgetTester tester,
+  ) async {
+    final Completer<void> loaded = Completer<void>();
+    final InAppWebViewController controller = await _pumpWebView(
+      tester,
+      initialUrl: firstUrl,
+      onLoadStop: (_, _) {
+        if (!loaded.isCompleted) {
+          loaded.complete();
+        }
+      },
+    );
+    await loaded.future.timeout(const Duration(seconds: 10));
+
+    final LocalStorage localStorage = controller.webStorage.localStorage;
+    final SessionStorage sessionStorage = controller.webStorage.sessionStorage;
+    for (final Storage storage in <Storage>[localStorage, sessionStorage]) {
+      await storage.clear();
+      expect(await storage.length(), 0);
+      expect(await storage.getItem(key: 'missing'), isNull);
+
+      const String quotedKey = 'a "quoted" key';
+      await storage.setItem(key: quotedKey, value: 'line 1\nline 2');
+      expect(await storage.length(), 1);
+      expect(await storage.key(index: 0), quotedKey);
+      expect(await storage.getItem(key: quotedKey), 'line 1\nline 2');
+
+      await storage.setItem(key: '123', value: <String, int>{'a': 1});
+      expect(await storage.getItem(key: '123'), <String, int>{'a': 1});
+      expect(
+        <String, dynamic>{
+          for (final WebStorageItem item in await storage.getItems())
+            item.key!: item.value,
+        },
+        <String, String>{quotedKey: 'line 1\nline 2', '123': '{"a":1}'},
+      );
+
+      await storage.removeItem(key: quotedKey);
+      expect(await storage.length(), 1);
+      expect(await storage.key(index: 0), '123');
+    }
+
+    await localStorage.clear();
+    expect(await localStorage.length(), 0);
+    expect(await sessionStorage.length(), 1);
+  });
+
   testWidgets('clearAllCache completes without throwing', (
     WidgetTester tester,
   ) async {

@@ -88,6 +88,7 @@ class WebViewExample extends StatelessWidget {
   `isSecureContext`
 - `getZoomScale`, `canScrollVertically`, and `canScrollHorizontally`
 - `isLoading`
+- `webStorage` (`localStorage` and `sessionStorage`)
 - `CookieManager.deleteAllCookies()`
 
 `InAppWebViewController.getDefaultUserAgent()` returns the user agent that was
@@ -103,7 +104,7 @@ The following capabilities are intentionally out of scope and raise
 - `InAppBrowser`, `HeadlessInAppWebView`, `ChromeSafariBrowser`
 - `InAppWebViewKeepAlive`, popup `windowId`, context menus, pull-to-refresh
 - `FindInteractionController`, `PrintJobController`, `WebMessage*`,
-  `WebStorage*`, `WebViewEnvironment`, `HttpAuthCredentialDatabase`
+  `WebStorageManager`, `WebViewEnvironment`, `HttpAuthCredentialDatabase`
 - JavaScript handlers/channels and user script injection
 - Per-cookie mutation/query APIs (`setCookie`, `getCookie(s)`,
   `deleteCookie(s)`)

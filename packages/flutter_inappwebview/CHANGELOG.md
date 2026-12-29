@@ -6,6 +6,7 @@
 - Add support for `getZoomScale`, `canScrollVertically`, and `canScrollHorizontally`.
 - Add support for `getFavicons`.
 - Add support for `isLoading`.
+- Add support for `webStorage`.
 
 ## 0.3.2
 
