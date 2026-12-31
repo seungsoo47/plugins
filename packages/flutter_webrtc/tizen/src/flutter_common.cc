@@ -1,7 +1,8 @@
 #include "flutter_common.h"
 
-#include <atomic>
+#include <list>
 #include <memory>
+#include <mutex>
 
 #include "task_runner.h"
 
@@ -79,9 +80,14 @@ class EventChannelProxyImpl : public EventChannelProxy {
         task_runner_(task_runner) {
     auto handler = std::make_unique<
         flutter::StreamHandlerFunctions<EncodableValue>>(
-        [&](const EncodableValue* arguments,
+        [this, alive = std::weak_ptr<bool>(alive_)](
+            const EncodableValue* arguments,
             std::unique_ptr<flutter::EventSink<EncodableValue>>&& events)
             -> std::unique_ptr<flutter::StreamHandlerError<EncodableValue>> {
+          if (alive.expired()) {
+            return nullptr;
+          }
+          std::lock_guard<std::mutex> lock(mutex_);
           sink_ = std::move(events);
           std::weak_ptr<EventSink> weak_sink = sink_;
           for (auto& event : event_queue_) {
@@ -91,8 +97,13 @@ class EventChannelProxyImpl : public EventChannelProxy {
           on_listen_called_ = true;
           return nullptr;
         },
-        [&](const EncodableValue* arguments)
+        [this,
+         alive = std::weak_ptr<bool>(alive_)](const EncodableValue* arguments)
             -> std::unique_ptr<flutter::StreamHandlerError<EncodableValue>> {
+          if (alive.expired()) {
+            return nullptr;
+          }
+          std::lock_guard<std::mutex> lock(mutex_);
           on_listen_called_ = false;
           return nullptr;
         });
@@ -103,6 +114,7 @@ class EventChannelProxyImpl : public EventChannelProxy {
   virtual ~EventChannelProxyImpl() {}
 
   void Success(const EncodableValue& event, bool cache_event = true) override {
+    std::lock_guard<std::mutex> lock(mutex_);
     if (on_listen_called_) {
       PostEvent(event);
     } else {
@@ -130,7 +142,10 @@ class EventChannelProxyImpl : public EventChannelProxy {
   std::unique_ptr<EventChannel> channel_;
   std::shared_ptr<flutter::EventSink<flutter::EncodableValue>> sink_;
   std::list<EncodableValue> event_queue_;
-  std::atomic<bool> on_listen_called_ = false;
+  bool on_listen_called_ = false;
+  std::mutex mutex_;
+  // NOTE: The messenger keeps the stream handlers after this object is deleted.
+  std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
   TaskRunner* task_runner_;
 };
 

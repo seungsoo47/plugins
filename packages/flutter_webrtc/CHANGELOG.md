@@ -9,6 +9,8 @@
 * Fix `createPeerConnection` carrying over ICE servers and policies from the previous peer connection.
 * Fix the `protocol` of `RTCDataChannelInit` being ignored.
 * Fix a crash when `RTCPeerConnection.createDataChannel` fails, for example when the `id` is already in use.
+* Fix a data race that could lose events, such as data channel messages, when they arrive while Dart starts listening.
+* Fix a use-after-free when `RTCPeerConnection.dispose` is called after `close`.
 
 ## 0.2.7
 
