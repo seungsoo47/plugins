@@ -380,6 +380,35 @@ void main() {
       timeout: const Timeout(Duration(seconds: 10)),
     );
 
+    test('createDataChannel applies the protocol', () async {
+      final pc = await createPeerConnection(_kConfig);
+      await pc.createDataChannel(
+        'protocol',
+        RTCDataChannelInit()..protocol = 'json',
+      );
+
+      final stats = await pc.getStats();
+      final channel = stats.singleWhere((r) => r.type == 'data-channel');
+      expect(channel.values['protocol'], 'json');
+
+      await pc.close();
+    });
+
+    test('createDataChannel throws when the id is already used', () async {
+      final pc = await createPeerConnection(_kConfig);
+      final init = RTCDataChannelInit()
+        ..negotiated = true
+        ..id = 1;
+      await pc.createDataChannel('first', init);
+
+      await expectLater(
+        pc.createDataChannel('second', init),
+        throwsA(contains("Can't create data-channel for id: 1")),
+      );
+
+      await pc.close();
+    });
+
     test(
       'loopback text message exchange',
       () async {

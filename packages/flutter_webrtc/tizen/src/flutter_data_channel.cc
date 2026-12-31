@@ -30,21 +30,23 @@ void FlutterDataChannel::CreateDataChannel(
         dataChannelDict.find(EncodableValue("maxRetransmits"))->second);
   }
 
-  std::string protocol = "sctp";
-
-  if (dataChannelDict.find(EncodableValue("protocol")) ==
+  if (dataChannelDict.find(EncodableValue("protocol")) !=
       dataChannelDict.end()) {
-    protocol = GetValue<std::string>(
+    init.protocol = GetValue<std::string>(
         dataChannelDict.find(EncodableValue("protocol"))->second);
   }
-
-  init.protocol = protocol;
 
   init.negotiated = GetValue<bool>(
       dataChannelDict.find(EncodableValue("negotiated"))->second);
 
   scoped_refptr<RTCDataChannel> data_channel =
       pc->CreateDataChannel(label.c_str(), &init);
+  if (!data_channel.get()) {
+    result->Error(
+        "createDataChannelFailed",
+        "Can't create data-channel for id: " + std::to_string(init.id));
+    return;
+  }
 
   std::string uuid = base_->GenerateUUID();
   std::string event_channel =

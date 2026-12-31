@@ -7,6 +7,8 @@
 * Report unset `maxBitrate`, `minBitrate`, `maxFramerate` and `scalabilityMode` of sender and receiver encodings as `null`, and report their `rid`.
 * Fix `RTCRtpSender.setParameters` overwriting encoding limits with 0 when they were set after the parameters were read, and ignore changes to `ssrc`.
 * Fix `createPeerConnection` carrying over ICE servers and policies from the previous peer connection.
+* Fix the `protocol` of `RTCDataChannelInit` being ignored.
+* Fix a crash when `RTCPeerConnection.createDataChannel` fails, for example when the `id` is already in use.
 
 ## 0.2.7
 
