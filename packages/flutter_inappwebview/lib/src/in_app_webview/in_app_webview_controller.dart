@@ -4,6 +4,7 @@
 
 // ignore_for_file: avoid_dynamic_calls
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -144,6 +145,8 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
   static const MethodChannel _staticChannel = IN_APP_WEBVIEW_STATIC_CHANNEL;
 
   dynamic _controllerFromPlatform;
+
+  int _injectedScriptCount = 0;
 
   @override
   late final TizenWebStorage webStorage = _createWebStorage();
@@ -721,7 +724,74 @@ class TizenInAppWebViewController extends PlatformInAppWebViewController
     required WebUri urlFile,
     ScriptHtmlTagAttributes? scriptHtmlTagAttributes,
   }) async {
-    _unsupported('injectJavascriptFileFromUrl');
+    assert(urlFile.toString().isNotEmpty);
+    final ScriptHtmlTagAttributes? attributes = scriptHtmlTagAttributes;
+    final Map<String, dynamic> scriptProperties = <String, dynamic>{
+      'type': ?attributes?.type,
+      'id': ?attributes?.id,
+      if (attributes?.async ?? false) 'async': true,
+      if (attributes?.defer ?? false) 'defer': true,
+      'crossOrigin': ?attributes?.crossOrigin?.toNativeValue(),
+      'integrity': ?attributes?.integrity,
+      if (attributes?.noModule ?? false) 'noModule': true,
+      'nonce': ?attributes?.nonce,
+      'referrerPolicy': ?attributes?.referrerPolicy?.toNativeValue(),
+      'src': urlFile.toString(),
+    };
+    final bool hasCallback =
+        attributes?.onLoad != null || attributes?.onError != null;
+    final String stateKey =
+        '_flutterInjectedScriptState${_injectedScriptCount++}';
+    final String stateSource = hasCallback
+        ? '''
+  window.$stateKey = 'loading';
+  script.onload = function() { window.$stateKey = 'loaded'; };
+  script.onerror = function() { window.$stateKey = 'error'; };
+'''
+        : '';
+    await evaluateJavascript(
+      source:
+          '''
+(function(d) {
+  if (d.body == null) { return; }
+  var script = d.createElement('script');
+  Object.assign(script, ${json.encode(scriptProperties)});
+  $stateSource
+  d.body.appendChild(script);
+})(document);
+''',
+    );
+    if (hasCallback) {
+      unawaited(_reportInjectedScriptState(stateKey, attributes!));
+    }
+  }
+
+  // NOTE: This plugin has no JavaScript handler support, so the state is
+  // polled. The state is lost when the page is replaced.
+  Future<void> _reportInjectedScriptState(
+    String stateKey,
+    ScriptHtmlTagAttributes attributes,
+  ) async {
+    dynamic state;
+    do {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      if (disposed) {
+        return;
+      }
+      try {
+        state = await evaluateJavascript(source: 'window.$stateKey;');
+      } on PlatformException {
+        return;
+      }
+    } while (state == 'loading');
+    if (disposed) {
+      return;
+    }
+    if (state == 'loaded') {
+      attributes.onLoad?.call();
+    } else if (state == 'error') {
+      attributes.onError?.call();
+    }
   }
 
   @override

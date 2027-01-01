@@ -51,6 +51,9 @@ void main() {
   late String echoPostUrl;
   late String slowUrl;
   late String styleUrl;
+  late String scriptUrl;
+  late String slowScriptUrl;
+  late String missingScriptUrl;
   late String iconsUrl;
 
   setUpAll(() async {
@@ -75,6 +78,18 @@ void main() {
             request.response.headers.contentType = ContentType('text', 'css');
             request.response.headers.set('Access-Control-Allow-Origin', '*');
             request.response.write('h1 { color: rgb(7, 8, 9); }');
+          case '/script.js' || '/slow.js':
+            if (request.uri.path == '/slow.js') {
+              await Future<void>.delayed(const Duration(seconds: 2));
+            }
+            request.response.headers.contentType = ContentType(
+              'text',
+              'javascript',
+            );
+            request.response.headers.set('Access-Control-Allow-Origin', '*');
+            request.response.write("document.body.dataset.injected = 'url';");
+          case '/missing.js':
+            request.response.statusCode = HttpStatus.notFound;
           case '/favicon.ico':
             request.response.headers.contentType = ContentType(
               'image',
@@ -131,6 +146,9 @@ void main() {
     echoPostUrl = '$baseUrl/echo-post';
     slowUrl = '$baseUrl/slow';
     styleUrl = '$baseUrl/style.css';
+    scriptUrl = '$baseUrl/script.js';
+    slowScriptUrl = '$baseUrl/slow.js';
+    missingScriptUrl = '$baseUrl/missing.js';
     iconsUrl = '$baseUrl/icons/page';
   });
 
@@ -343,6 +361,111 @@ void main() {
       ),
       'asset',
     );
+  });
+
+  testWidgets('injectJavascriptFileFromUrl runs the script, then onLoad', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    final Completer<String> result = Completer<String>();
+    await controller.injectJavascriptFileFromUrl(
+      urlFile: WebUri(scriptUrl),
+      scriptHtmlTagAttributes: ScriptHtmlTagAttributes(
+        id: "injected'script",
+        crossOrigin: CrossOrigin.ANONYMOUS,
+        referrerPolicy: ReferrerPolicy.NO_REFERRER,
+        onLoad: () => result.complete('load'),
+        onError: () => result.complete('error'),
+      ),
+    );
+
+    expect(await result.future.timeout(const Duration(seconds: 10)), 'load');
+    expect(
+      await controller.evaluateJavascript(
+        source: '''
+(function() {
+  var script = document.getElementById("injected'script");
+  return [script.type, script.crossOrigin, script.referrerPolicy,
+      document.body.dataset.injected];
+})();
+''',
+      ),
+      <String>['text/javascript', 'anonymous', 'no-referrer', 'url'],
+    );
+  });
+
+  testWidgets('injectJavascriptFileFromUrl calls onError for a missing file', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    final Completer<String> result = Completer<String>();
+    await controller.injectJavascriptFileFromUrl(
+      urlFile: WebUri(missingScriptUrl),
+      scriptHtmlTagAttributes: ScriptHtmlTagAttributes(
+        id: 'missing',
+        onLoad: () => result.complete('load'),
+        onError: () => result.complete('error'),
+      ),
+    );
+
+    expect(await result.future.timeout(const Duration(seconds: 10)), 'error');
+  });
+
+  testWidgets('injectJavascriptFileFromUrl drops callbacks after navigation', (
+    WidgetTester tester,
+  ) async {
+    final Completer<void> firstPageLoaded = Completer<void>();
+    final InAppWebViewController controller = await _pumpWebView(
+      tester,
+      onLoadStop: (_, WebUri? url) {
+        if (url.toString() == firstUrl && !firstPageLoaded.isCompleted) {
+          firstPageLoaded.complete();
+        }
+      },
+    );
+    await _loadFixture(controller);
+
+    final List<String> results = <String>[];
+    Future<void> inject(String url) => controller.injectJavascriptFileFromUrl(
+      urlFile: WebUri(url),
+      scriptHtmlTagAttributes: ScriptHtmlTagAttributes(
+        id: 'script',
+        onLoad: () => results.add(url),
+        onError: () => results.add('error $url'),
+      ),
+    );
+    await inject(slowScriptUrl);
+    await controller.loadUrl(urlRequest: URLRequest(url: WebUri(firstUrl)));
+    await firstPageLoaded.future.timeout(const Duration(seconds: 10));
+    await inject(scriptUrl);
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(results, <String>[scriptUrl]);
+  });
+
+  testWidgets('injectJavascriptFileFromUrl drops callbacks after dispose', (
+    WidgetTester tester,
+  ) async {
+    final InAppWebViewController controller = await _pumpWebView(tester);
+    await _loadFixture(controller);
+
+    final List<String> results = <String>[];
+    await controller.injectJavascriptFileFromUrl(
+      urlFile: WebUri(slowScriptUrl),
+      scriptHtmlTagAttributes: ScriptHtmlTagAttributes(
+        id: 'script',
+        onLoad: () => results.add('load'),
+        onError: () => results.add('error'),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await Future<void>.delayed(const Duration(seconds: 3));
+
+    expect(results, isEmpty);
   });
 
   testWidgets('CSS injection applies styles to the page', (

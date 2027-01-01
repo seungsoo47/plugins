@@ -7,6 +7,7 @@
 - Add support for `getFavicons`.
 - Add support for `isLoading`.
 - Add support for `webStorage`.
+- Add support for `injectJavascriptFileFromUrl`.
 
 ## 0.3.2
 

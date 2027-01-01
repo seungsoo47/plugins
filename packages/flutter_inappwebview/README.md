@@ -82,8 +82,8 @@ class WebViewExample extends StatelessWidget {
   `userAgent`, `transparentBackground`, and `useShouldOverrideUrlLoading`
 - `clearCache`, `clearAllCache`, `getDefaultUserAgent`, `handlesURLScheme`
 - `getHtml`, `getFavicons`, `getMetaTags`, and `getMetaThemeColor`
-- `injectJavascriptFileFromAsset`, `injectCSSCode`, `injectCSSFileFromUrl`, and
-  `injectCSSFileFromAsset`
+- `injectJavascriptFileFromUrl`, `injectJavascriptFileFromAsset`,
+  `injectCSSCode`, `injectCSSFileFromUrl`, and `injectCSSFileFromAsset`
 - `getContentHeight`, `getContentWidth`, `getSelectedText`, and
   `isSecureContext`
 - `getZoomScale`, `canScrollVertically`, and `canScrollHorizontally`
@@ -114,5 +114,4 @@ The following capabilities are intentionally out of scope and raise
 - Multi-step `goBackOrForward`/`canGoBackOrForward`/`goTo`,
   `getOriginalUrl`, `getSettings`, `reloadFromOrigin`, `pause`/`resume`
 - DevTools, simulated requests, screenshot/PDF/web-archive capture,
-  `injectJavascriptFileFromUrl`, service worker / proxy / tracing /
-  path-handler controllers
+  service worker / proxy / tracing / path-handler controllers
