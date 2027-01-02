@@ -14,6 +14,10 @@ void TaskRunnerTizen::EnqueueTask(TaskClosure task) {
   g_idle_add_full(G_PRIORITY_DEFAULT, RunTask, this, nullptr);
 }
 
+bool TaskRunnerTizen::RunsTasksOnCurrentThread() const {
+  return std::this_thread::get_id() == thread_id_;
+}
+
 gboolean TaskRunnerTizen::RunTask(gpointer data) {
   TaskRunnerTizen* runner = static_cast<TaskRunnerTizen*>(data);
   std::queue<TaskClosure> tasks;

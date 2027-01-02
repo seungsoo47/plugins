@@ -8,6 +8,7 @@
 
 #include <mutex>
 #include <queue>
+#include <thread>
 
 #include "task_runner.h"
 
@@ -18,10 +19,13 @@ class TaskRunnerTizen : public TaskRunner {
 
   void EnqueueTask(TaskClosure task) override;
 
+  bool RunsTasksOnCurrentThread() const override;
+
  private:
   static gboolean RunTask(gpointer data);
   std::mutex tasks_mutex_;
   std::queue<TaskClosure> tasks_;
+  const std::thread::id thread_id_ = std::this_thread::get_id();
 };
 
 #endif  // PACKAGES_FLUTTER_WEBRTC_TASK_RUNNER_TIZEN_H_

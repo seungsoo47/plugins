@@ -78,6 +78,20 @@ class EventChannelProxyImpl : public EventChannelProxy {
             messenger, channelName,
             &flutter::StandardMethodCodec::GetInstance())),
         task_runner_(task_runner) {
+    // NOTE: The messenger is not thread-safe, so handlers must be registered on
+    // the platform thread.
+    if (!task_runner_ || task_runner_->RunsTasksOnCurrentThread()) {
+      SetStreamHandler();
+    } else {
+      task_runner_->EnqueueTask([this, alive = std::weak_ptr<bool>(alive_)]() {
+        if (!alive.expired()) {
+          SetStreamHandler();
+        }
+      });
+    }
+  }
+
+  void SetStreamHandler() {
     auto handler = std::make_unique<
         flutter::StreamHandlerFunctions<EncodableValue>>(
         [this, alive = std::weak_ptr<bool>(alive_)](

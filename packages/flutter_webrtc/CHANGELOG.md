@@ -11,6 +11,7 @@
 * Fix a crash when `RTCPeerConnection.createDataChannel` fails, for example when the `id` is already in use.
 * Fix a data race that could lose events, such as data channel messages, when they arrive while Dart starts listening.
 * Fix a use-after-free when `RTCPeerConnection.dispose` is called after `close`.
+* Fix a data race on the messenger when the remote peer opens a data channel.
 
 ## 0.2.7
 

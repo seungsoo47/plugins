@@ -11,6 +11,7 @@ using TaskClosure = std::function<void()>;
 class TaskRunner {
  public:
   virtual void EnqueueTask(TaskClosure task) = 0;
+  virtual bool RunsTasksOnCurrentThread() const = 0;
   virtual ~TaskRunner() = default;
 };
 
